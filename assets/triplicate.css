@@ -450,21 +450,9 @@ button {
   position: relative;
 }
 
-/* Tear-off edge (PLAN-2.md section 5). A button should read as something torn
-   off a carbon form: a dashed left edge with a punched column of holes down
-   it. The holes are a radial-gradient tile on an absolutely positioned
-   ::before, drawn in currentColor so they read as paper punched out of the
-   stamp on a primary button and as printed dots on a quiet one.
-
-   Deliberately not mask-image and not clip-path: both take the border box as
-   their reference and clip everything the element paints, the 3px focus ring
-   included, which section 7 and the accessibility audit both require. A
-   gradient paints inside the element and leaves the outline alone.
-
-   No hover or press motion here: 2.5 allows one orchestrated moment and the
-   RECEIVED stamp has it. Everything the button needs to be a button lives on
-   .btn itself, so a browser that cannot draw the gradient simply shows a
-   plain one. */
+/* Tear-off edge: dashed left border plus a punched hole column via
+   ::before gradient. Gradient, not mask/clip, so the 3px focus ring survives.
+   No motion here: the RECEIVED stamp owns the one animation. */
 .btn::before {
   content: "";
   position: absolute;
@@ -1082,4 +1070,9 @@ h2{color:var(--stamp)}
   .wo-send .btn {
     width: 100%;
   }
+}
+
+/* Mobile: wordmark hides, nav keeps its natural wrap without it. */
+@media (max-width: 719px) {
+  .wordmark { display: none; }
 }
