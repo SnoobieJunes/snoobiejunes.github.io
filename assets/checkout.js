@@ -76,7 +76,7 @@
     return {
       name: form.querySelector("#name"),
       email: form.querySelector("#email"),
-      budget: form.querySelector("#budget-group"),
+      budget: form.querySelector(".wo-size"),
       delivery: form.querySelector("#delivery-group")
     };
   }
@@ -96,7 +96,7 @@
     if (!form.querySelector("input[name='budget']:checked")) {
       found.push([f.budget, f.budget.getAttribute("data-msg")]);
     }
-    // At least one of the two windows or the "email me instead" box (6.1).
+    // One window or the "email me instead" box (6.1).
     var dated = Array.prototype.some.call(
       form.querySelectorAll("input[type='date']"),
       function (d) {

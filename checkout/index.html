@@ -14,7 +14,7 @@
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F1E6CC">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1B1610">
 <link rel="icon" href="/assets/favicon.svg?v=1c17d940" type="image/svg+xml">
-<link rel="stylesheet" href="/assets/triplicate.css?v=1af97bcd">
+<link rel="stylesheet" href="/assets/triplicate.css?v=72f1c290">
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
@@ -26,6 +26,7 @@
 <li><a href="/#services">Services</a></li>
 <li><a href="/#work-product">Work Product</a></li>
 <li><a href="/writing/">Writing</a></li>
+<li><a href="/colophon/">About</a></li>
 <li><a href="/#contact">Contact</a></li>
 <li><a class="btn" id="wo-open" href="/checkout/" data-open-label="Open the work order">Work order</a></li>
 </ul>
@@ -35,20 +36,25 @@
 <main id="content" class="wrap">
 
 <h1>Work order</h1>
-<p class="prose"><span class="lorem" lang="la">Irure voluptate tempor, eiusmod culpa labore. Officia qui et culpa laborum atque, amet cillum reprehenderit sunt iusto consectetur.</span></p>
+<p class="prose">Pick what you need, tell me who you are, and suggest a time to meet. I reply with a plan and a quote.</p>
 
 
 <form class="wo-form" method="post" action="/api/inquiry" data-error-summary="A few things need fixing before this can go.">
 
 <div id="form-errors" class="error" role="status" aria-live="polite" hidden></div>
 
-<fieldset class="field">
-<legend>Add or Remove Service as needed</legend>
-<p class="hint">NOTE: This is for me guage the size of the project. Don&#39;t stress.</p>
+
+<fieldset class="field wo-step">
+<legend><span class="wo-num" aria-hidden="true">1</span> What do you need</legend>
+<p class="hint">Tick what fits. This just helps me gauge the size, so do not stress it.</p>
+<div class="wo-picks">
+<div class="wo-pick">
 <div class="choice">
 <input type="checkbox" id="svc-AAA-01" name="services" value="AAA-01">
-<label for="svc-AAA-01"><span class="wo-sku">AAA-01</span> Anchor</label>
+<label for="svc-AAA-01"><span class="wo-sku">AAA-01</span> <strong>Anchor</strong><br><span class="wo-tag">AI hardware/software reseller - The Big Blue Model</span></label>
 </div>
+<details class="opts">
+<summary>Options (3)</summary>
 <div class="choice opt">
 <input type="checkbox" id="copt-AAA-01-O1" name="services" value="AAA-01-O1">
 <label for="copt-AAA-01-O1">Custom 5090 workstation build</label>
@@ -61,10 +67,15 @@
 <input type="checkbox" id="copt-AAA-01-O3" name="services" value="AAA-01-O3">
 <label for="copt-AAA-01-O3">Goose orchestrator config</label>
 </div>
+</details>
+</div>
+<div class="wo-pick">
 <div class="choice">
 <input type="checkbox" id="svc-AAA-02" name="services" value="AAA-02">
-<label for="svc-AAA-02"><span class="wo-sku">AAA-02</span> Assemble</label>
+<label for="svc-AAA-02"><span class="wo-sku">AAA-02</span> <strong>Assemble</strong><br><span class="wo-tag">Prototyping is the new Product spec.</span></label>
 </div>
+<details class="opts">
+<summary>Options (6)</summary>
 <div class="choice opt">
 <input type="checkbox" id="copt-AAA-02-O1" name="services" value="AAA-02-O1">
 <label for="copt-AAA-02-O1">Developer tools</label>
@@ -89,10 +100,15 @@
 <input type="checkbox" id="copt-AAA-02-O6" name="services" value="AAA-02-O6">
 <label for="copt-AAA-02-O6">Legacy systems conversion</label>
 </div>
+</details>
+</div>
+<div class="wo-pick">
 <div class="choice">
 <input type="checkbox" id="svc-AAA-03" name="services" value="AAA-03">
-<label for="svc-AAA-03"><span class="wo-sku">AAA-03</span> A³: Audit · Assess · Advise</label>
+<label for="svc-AAA-03"><span class="wo-sku">AAA-03</span> <strong>A³: Audit · Assess · Advise</strong><br><span class="wo-tag">A comprehensive review of your idea, business, or technical stack</span></label>
 </div>
+<details class="opts">
+<summary>Options (4)</summary>
 <div class="choice opt">
 <input type="checkbox" id="copt-AAA-03-O1" name="services" value="AAA-03-O1">
 <label for="copt-AAA-03-O1">Agentic security audit</label>
@@ -109,10 +125,15 @@
 <input type="checkbox" id="copt-AAA-03-O4" name="services" value="AAA-03-O4">
 <label for="copt-AAA-03-O4">Workflow optimizations</label>
 </div>
+</details>
+</div>
+<div class="wo-pick">
 <div class="choice">
 <input type="checkbox" id="svc-AAA-04" name="services" value="AAA-04">
-<label for="svc-AAA-04"><span class="wo-sku">AAA-04</span> A³: Architect · Automate · Augment</label>
+<label for="svc-AAA-04"><span class="wo-sku">AAA-04</span> <strong>A³: Architect · Automate · Augment</strong><br><span class="wo-tag">Let&#39;s make technology 10x it.</span></label>
 </div>
+<details class="opts">
+<summary>Options (4)</summary>
 <div class="choice opt">
 <input type="checkbox" id="copt-AAA-04-O1" name="services" value="AAA-04-O1">
 <label for="copt-AAA-04-O1">System architecture review</label>
@@ -129,63 +150,61 @@
 <input type="checkbox" id="copt-AAA-04-O4" name="services" value="AAA-04-O4">
 <label for="copt-AAA-04-O4">Embedded build sprint</label>
 </div>
+</details>
+</div>
+</div>
 </fieldset>
 
-<fieldset class="field">
-<legend>Who you are</legend>
+
+<fieldset class="field wo-step">
+<legend><span class="wo-num" aria-hidden="true">2</span> Who you are</legend>
 
 <div class="field">
 <label for="name">Your name <span class="req">(required)</span></label>
-<input type="text" id="name" name="name" autocomplete="name" required data-msg="I need a name to put on the work order.">
+<input type="text" id="name" name="name" autocomplete="name" enterkeyhint="next" required data-msg="I need a name to put on the work order.">
 </div>
 
 <div class="field">
 <label for="email">Email <span class="req">(required)</span></label>
-<input type="email" id="email" name="email" autocomplete="email" required data-msg="I need an email address so I can reply." data-msg-invalid="That email address does not look right. Check it and try again.">
+<input type="email" id="email" name="email" autocomplete="email" inputmode="email" enterkeyhint="next" required data-msg="I need an email address so I can reply." data-msg-invalid="That email address does not look right. Check it and try again.">
 </div>
 
 <div class="field">
 <label for="org">Business or organization <span class="req">(optional)</span></label>
-<input type="text" id="org" name="org" autocomplete="organization">
+<input type="text" id="org" name="org" autocomplete="organization" enterkeyhint="next">
 </div>
-</fieldset>
 
-<fieldset class="field" id="budget-group" data-msg="Pick the closest one so I can size the work.">
-<legend>How big is this piece of work <span class="req">(required)</span></legend>
+<div class="field wo-size" id="budget-group" role="radiogroup" aria-label="How big is this piece of work" data-msg="Pick the closest one so I can size the work.">
+<p class="wo-q">How big is this piece of work <span class="req">(required)</span></p>
 <p class="hint">Pick the closest one. It just helps me size a proposal, and nothing here is binding.</p>
-<div class="choice">
-<input type="radio" id="budget-exploring" name="budget" value="exploring" required>
-<label for="budget-exploring">A first look, nothing funded yet</label>
+<div class="seg" role="presentation">
+<div class="choice seg-opt">
+<input type="radio" id="budget-small" name="budget" value="small" required>
+<label for="budget-small">A small fix or a first look</label>
 </div>
-<div class="choice">
-<input type="radio" id="budget-one-project" name="budget" value="one-project" required>
-<label for="budget-one-project">A single defined piece of work</label>
+<div class="choice seg-opt">
+<input type="radio" id="budget-project" name="budget" value="project" required>
+<label for="budget-project">One defined piece of work</label>
 </div>
-<div class="choice">
+<div class="choice seg-opt">
 <input type="radio" id="budget-ongoing" name="budget" value="ongoing" required>
-<label for="budget-ongoing">Continuing work over months</label>
+<label for="budget-ongoing">Ongoing help over time</label>
 </div>
-<div class="choice">
-<input type="radio" id="budget-funded-program" name="budget" value="funded-program" required>
-<label for="budget-funded-program">A program with a budget behind it</label>
 </div>
-<div class="choice">
-<input type="radio" id="budget-org-wide" name="budget" value="org-wide" required>
-<label for="budget-org-wide">A rollout across teams or sites</label>
-</div>
-<div class="choice">
-<input type="radio" id="budget-not-sure" name="budget" value="not-sure" required>
-<label for="budget-not-sure">Not sure yet</label>
 </div>
 </fieldset>
 
-<fieldset class="field" id="delivery-group" data-msg="Give me at least one window, or check the box and I will email you.">
-<legend>Delivery</legend>
+
+<fieldset class="field wo-step">
+<legend><span class="wo-num" aria-hidden="true">3</span> When do we meet</legend>
 <p class="hint">Delivery is a meeting with me. Pacific time.</p>
-<div class="field">
-<label for="date-1">First choice: Date</label>
+<div class="wo-when">
+<div class="field wo-date">
+<label for="date-1">Date <span class="req">(optional)</span></label>
 <input type="date" id="date-1" name="date1">
-<label for="time-1">First choice: Time of day</label>
+</div>
+<div class="field wo-time">
+<label for="time-1">Time of day <span class="req">(optional)</span></label>
 <select id="time-1" name="time1">
 <option value="">Any time of day</option>
 <option value="morning">Morning</option>
@@ -193,28 +212,20 @@
 <option value="evening">Evening</option>
 </select>
 </div>
-<div class="field">
-<label for="date-2">Second choice: Date</label>
-<input type="date" id="date-2" name="date2">
-<label for="time-2">Second choice: Time of day</label>
-<select id="time-2" name="time2">
-<option value="">Any time of day</option>
-<option value="morning">Morning</option>
-<option value="afternoon">Afternoon</option>
-<option value="evening">Evening</option>
-</select>
 </div>
+<div id="delivery-group" data-msg="Give me at least one window, or check the box and I will email you.">
 <div class="choice">
-<input type="checkbox" id="flexible" name="flexible" value="yes">
-<label for="flexible">Just email me and we&#39;ll find a time.</label>
+<input type="checkbox" id="flexible" name="flexible" value="yes" checked>
+<label for="flexible">No date in mind, just email me and we will find a time.</label>
 </div>
-<p class="hint">Give me at least one window, or check the box and I will email you.</p>
+</div>
+<p class="hint">Give me one window, or check the box and I will email you.</p>
 </fieldset>
 
-<fieldset class="field">
-<legend>Details</legend>
-<label for="details">Infodump as much as you want.  Links, youtube videos, walls of text.  More detail, means I can prepare better. <span class="req">(optional)</span></label>
-<textarea id="details" name="details" rows="6"></textarea>
+<fieldset class="field wo-step">
+<legend><span class="wo-num" aria-hidden="true">4</span> Details</legend>
+<label for="details">Anything else I should know. Links, videos, walls of text. More detail means I can prepare better. <span class="req">(optional)</span></label>
+<textarea id="details" name="details" rows="4" enterkeyhint="send"></textarea>
 </fieldset>
 
 
@@ -224,8 +235,11 @@
 </div>
 <input type="hidden" id="started" name="started" value="">
 
-<p class="prose">This only simulates an e-commerce transaction, no payment is taken.  I will reply with a plan and a quote.</p>
+
+<div class="wo-send">
+<p class="prose">No payment happens here. You are opening a work order, and I reply with a plan and a quote.</p>
 <button class="btn" type="submit" data-sending="Sending">Send work order</button>
+</div>
 </form>
 
 
@@ -233,30 +247,22 @@
 <div class="wo-received">
 <p class="stamp">Received</p>
 <p class="meta">Work order <span data-wo-id></span></p>
-<p class="prose" tabindex="-1" data-wo-focus><span class="lorem" lang="la">Minim consectetur odio officia eiusmod et vero, occaecat corrupti culpa enim.</span></p>
-<p class="prose"><span class="lorem" lang="la">Odio duis occaecat dignissimos, proident adipiscing elit. Sed amet reprehenderit quas, ipsum sunt ex.</span></p>
+<p class="prose" tabindex="-1" data-wo-focus>The work order has been received, Auston will review your submission and will be in touch within a few days.</p>
+<p class="prose">Please note: If you have not heard from anyone within a week, please contact <a href="&#109;&#97;&#105;&#108;&#116;&#111;&#58;&#115;&#117;&#112;&#112;&#111;&#114;&#116;&#64;&#97;&#117;&#115;&#116;&#111;&#110;&#46;&#111;&#114;&#103;">&#115;&#117;&#112;&#112;&#111;&#114;&#116;&#64;&#97;&#117;&#115;&#116;&#111;&#110;&#46;&#111;&#114;&#103;</a>. Something may have gone awry.</p>
 </div>
 </template>
 
 <template id="wo-failure">
 <div class="error">
 <p data-fail-text>That did not send. Nothing was lost, so try again in a moment.</p>
-<p><a data-mailto href="mailto:leroy@auston.org" data-subject="Work order">Or email your work order to me instead</a></p>
+<p><a data-mailto href="mailto:&amp;#108;&amp;#101;&amp;#114;&amp;#111;&amp;#121;&amp;#64;&amp;#97;&amp;#117;&amp;#115;&amp;#116;&amp;#111;&amp;#110;&amp;#46;&amp;#111;&amp;#114;&amp;#103;" data-subject="Work order">Or email your work order to me instead</a></p>
 </div>
 </template>
 
 </main>
 <footer class="site-foot">
 <div class="wrap">
-<p class="who"><a href="https://www.auston.org">Auston LeRoy</a></p>
-<nav class="elsewhere" aria-label="Auston elsewhere">
-<a href="https://www.auston.org">auston.org</a> -
-<a href="https://www.lerants.com">lerants.com</a> -
-<a href="https://github.com/SnoobieJunes">GitHub</a> -
-<a href="https://x.com/austonion">X</a>
-</nav>
-<p>Questions or trouble? <a href="mailto:leroy@auston.org">leroy@auston.org</a></p>
-<p>No trackers. No cookies. No third-party requests.</p>
+<p>No trackers. No cookies. No third-party requests. Self-hosted on a tablet on my desk.</p>
 <p>&copy; 2026 Auston LeRoy. All rights reserved. - MIT Licensed</p>
 </div>
 </footer>
@@ -274,6 +280,6 @@
 </aside>
 </template>
 <script src="/assets/ticket.js?v=4113d6f1" defer></script>
-<script src="/assets/checkout.js?v=e412a5f6" defer></script>
+<script src="/assets/checkout.js?v=402692a5" defer></script>
 </body>
 </html>
