@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glass Box — Under the Mountain: Director's Cut</title>
+<style>
+  :root { color-scheme: dark; }
+  body {
+    margin: 0;
+    background: #14110e;
+    color: #f3eadc;
+    font: 17px/1.55 Georgia, "Iowan Old Style", Palatino, serif;
+  }
+  main {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 2.5rem 1.25rem 4rem;
+  }
+  h1, h2 { font-family: "Iowan Old Style", Palatino, Georgia, serif; line-height: 1.2; }
+  h1 { font-size: 1.8rem; margin-bottom: 0.4rem; }
+  h2 { font-size: 1.25rem; margin-top: 2.2rem; color: #e7c27a; }
+  a { color: #e7c27a; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.86em;
+    background: #2a241c;
+    padding: 0.05em 0.3em;
+    border-radius: 3px;
+  }
+  .banner {
+    color: #cbbba6;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 0.92rem;
+    margin: 0 0 1.6rem;
+  }
+  .table-wrap { overflow-x: auto; margin: 1rem 0 2rem; }
+  table {
+    border-collapse: collapse;
+    width: max-content;
+    min-width: 100%;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 0.82rem;
+    line-height: 1.4;
+  }
+  th, td {
+    border: 1px solid #3d3428;
+    padding: 0.45rem 0.55rem;
+    vertical-align: top;
+    text-align: left;
+  }
+  th { background: #2a241c; color: #e7c27a; }
+  hr { border: 0; border-top: 1px solid #3d3428; margin: 1.6rem 0; }
+</style>
+</head>
+<body>
+<main>
+<p class="banner">Public Glass Box for the 2026 Epic AI MegaJam. Judges: this page is the dev log. The game repository is private.</p>
+<h1>Glass Box Devlog &amp; Scientific Agentic Benchmark (V1 vs V2)</h1>
+<p><strong>Game:</strong> <em>Under the Mountain: Director's Cut</em> | <strong>Category:</strong> Solo Driver + Glass Box | <strong>Track:</strong> Unreal Engine 5.9 MegaJam Preview</p>
+<h2>The Pitch &amp; Why "Director's Cut" Is Literal Here</h2>
+<p>Two weeks ago (Oct 27 – Nov 4, 2026), I ran <strong>Experiment V1</strong>: trying to build an ambitious open-world dragon simulator from scratch using <strong>Meta Wonder models + Unreal Engine 5.8</strong>. It burned <strong>2.23 billion tokens across 145 commits</strong>, drowned in 132 open-world tasks, suffered silent 20 KB <code>AGENTS.md</code> context truncation, churned through 4 broken Blender dragon rigs, and shipped 42 minutes late with dragon flight that felt awful on a controller.</p>
+<p>When Epic announced <strong>UE 5.9 MegaJam Preview</strong> and the theme <strong>"Director's Cut"</strong>, I turned MegaJam into <strong>Experiment V2</strong> of a controlled 3-part benchmark:
+- <strong>V1 (Baseline):</strong> Meta Wonder + UE 5.8 (bloated open world, headless-tuned flight -&gt; failed feel gate)
+- <strong>V2 (This MegaJam Build — Clean-Room from <code>git init</code> on Nov 12):</strong> Gemini 4 Carbon + Grok 4.7 (adversarial Devil's Advocate) + Claude Opus + UE 5.9 (106+ MCP toolsets, <code>FabToolset</code>, <code>PCGToolset</code>) — zero V1 code or art carried over (§7(h)), scoped to a razor-sharp 5-minute volcanic cavern + valley raid loop with a literal <strong><code>L1</code> "Director's Cut" slow-mo cinema smash-cut camera system</strong>, gated on human PS5 DualSense flight feel in Hour 1.
+- <strong>V3 (Control Follow-up in 2 weeks):</strong> Gemini 4 Carbon + Kaigen3D private beta.</p>
+<hr />
+<h2>Task-by-Task Telemetry Log (Updated Every Commit)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Date / Time (PST)</th>
+<th>Task</th>
+<th>Tier</th>
+<th>Models / Credits Used</th>
+<th>Result &amp; V1 Comparison</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-11-15</td>
+<td><code>T-055</code> Fix cavern thieves clipping/floating above gold hoard + final pre-submission audit</td>
+<td><code>packaged+human</code> (Mac <code>.app</code> boot verified; live owner playtest in progress)</td>
+<td>Gemini 4 Hydrogen + <code>meituan/longcat-2.5</code> subagent</td>
+<td>Root-caused thieves climbing <code>685–2,690 cm</code> <code>CavernDress_Rock_*</code> (<code>Custom</code> <code>ECR_BLOCK</code> across <code>±28°</code> tunnels) and <code>16</code> buried <code>SM_BirchTree*</code> actors, missing floor past <code>-500 cm</code> in <code>SampleTerrainHeight</code>, clipping inside <code>317 cm</code> <code>NoCollision</code> <code>HoardMoundHISM</code> dunes, and stalling above <code>(0,0,52)</code> due to 3D <code>Dist</code>. Fixed map collisions/trees, enabled <code>CTF_USE_COMPLEX_AS_SIMPLE</code> + <code>QueryOnly</code> <code>ECC_WorldStatic</code>-only on <code>HoardMoundHISM</code> (<code>ECR_Ignore</code> on <code>ECC_Pawn</code>), expanded trace to <code>-4000 cm</code> with smooth descent, switched hoard distance to <code>Dist2D</code>, and strapped stolen chests onto thieves' backs (<code>Z=14</code>). <code>42/42</code> tests (<code>76.6%</code> coverage), <code>Scripts/package.sh</code> Mac <code>.app</code> boot verified (<code>SK_HeroDragon</code>, <code>7/7</code> clips, <code>NS_DragonFireBreath</code>), pre-fix <code>.app</code> backed up under <code>Saved/PackagedBackup/</code>.</td>
+</tr>
+<tr>
+<td>2026-11-15</td>
+<td><code>T-045</code> itch.io storefront pack, <code>630x500</code> cover &amp; 5 screenshots</td>
+<td><code>packaged+human</code> (<code>cover</code> + <code>01..05</code> inspected via <code>vision_analyze</code>)</td>
+<td>Gemini 4 Hydrogen + Pillow + <code>vision_analyze</code></td>
+<td>Finalized <code>docs/ITCH-SUBMISSION.md</code> (preserving owner tagline prose, scrubbed IP, updated §7(h)/§15(c) list &amp; <code>butler</code> commands), generated <code>Saved/Submission/cover_630x500.png</code> + 5 verified screenshots (<code>01_title_cavern_showcase</code>..<code>05_controls_keybindings</code>).</td>
+</tr>
+<tr>
+<td>2026-11-15</td>
+<td><code>T-044</code> Unused Fab trim (<code>853 MB</code>) + <code>T_TitleShowcaseBackdrop</code> Title fix + Mac <code>.app</code> size verify</td>
+<td><code>packaged+human</code> (<code>-game</code> + <code>.app</code> boot)</td>
+<td>Gemini 4 Hydrogen + <code>vision_analyze</code></td>
+<td>Verified <code>0</code> <code>AssetRegistry</code> refs and reversibly moved <code>853 MB</code> unused Fab packs (<code>Mercenary_Male_WaveforceStudio</code>, <code>Burlap_Sacks</code>, <code>Map_Overview.umap</code>) + <code>Readme.txt</code> out of <code>Content/</code>; imported crisp <code>1920x1080</code> <code>/Game/UI/T_TitleShowcaseBackdrop</code> (<code>+DirectoriesToAlwaysCook=(Path="/Game/UI")</code>) fixing the clipped/headless Title view (<code>9/10</code> on <code>-game</code> capture via <code>vision_analyze</code>). <code>42/42</code> tests (<code>76.5%</code>) + packaged <code>.app</code> verified (<code>GATE GREEN</code>).</td>
+</tr>
+<tr>
+<td>2026-11-15</td>
+<td><code>T-054</code> Dwarven pillars, fire braziers, upright boulders, 12x gold &amp; <code>-game</code> HISM shader fix</td>
+<td><code>PIE</code> (<code>-game</code>)</td>
+<td>Gemini 4 Hydrogen + Meshy (<code>gpt-image-2-5-flare</code> + <code>meshy-7.1</code> 4K PBR: 78 cr retained) + <code>vision_analyze</code></td>
+<td>Imported Meshy 4K PBR <code>SM_DwarvenRunePillar</code> + <code>SM_DwarvenFireBrazier</code> (<code>CavernDress_*</code> flanked cleanly with warm ember PointLights + upright <code>SM_ObsidianBasaltCluster</code>/<code>StyleHex_Studio</code> boulders; retired oversized goblet cluster &amp; unattached chains after live review). Boosted pure-gold hoard counts (<code>12x</code>, <code>Chests</code> raised atop dunes), caught &amp; fixed missing <code>bUsedWithInstancedStaticMeshes</code> flag on all 3 HISM gold coin/mound/chest materials in <code>-game</code>/packaged builds, scrubbed third-party trademarks across docs, and verified <code>42/42</code> tests (<code>76.5%</code>) + live 1080p <code>-game</code> Metal Title capture (<code>8/10</code>, <code>0</code> shader warnings) via <code>vision_analyze</code> (<code>GATE GREEN</code>).</td>
+</tr>
+<tr>
+<td>2026-11-15</td>
+<td><code>T-053</code> Title 3/4 showcase camera + left Title crest + Controls page + Return/Quit</td>
+<td><code>PIE</code></td>
+<td>Gemini 4 Hydrogen + UE 5.9 <code>SceneCaptureToolset</code> + <code>vision_analyze</code></td>
+<td>Added <code>ComputeTitleShowcaseTransform</code> (<code>FOV 78°</code> front-3/4 cavern dragon + 10x gold diorama), left-side <code>TitleOverlay</code>, <code>EDragonScreenState::Controls</code> (<code>Triangle</code>/button from Title &amp; Pause), <code>RETURN TO TITLE</code> (Pause/Final Cut), and <code>QUIT GAME</code> (Title/Pause). <code>42/42</code> tests (<code>76.5%</code> coverage) + live PIE Title, Controls &amp; Pause captures verified clean via <code>vision_analyze</code> (<code>GATE GREEN</code>).</td>
+</tr>
+<tr>
+<td>2026-11-15</td>
+<td><code>T-043</code> Wire <code>SW_Stinger_VikingsLogo</code> + PIE strafe/SFX verification</td>
+<td><code>PIE</code></td>
+<td>Gemini 4 Hydrogen + UE 5.9 <code>SceneCaptureToolset</code> + <code>vision_analyze</code></td>
+<td>Added <code>UDragonAudioSubsystem::PlayVikingsLogoStinger()</code> on <code>OnPlayClicked()</code> &amp; <code>FinalCutEnd</code> (Music bus), added <code>FDragonVikingsStingerTest</code> (<code>41/41</code> tests, <code>76.4%</code> coverage), and verified live PIE lock-on strafe (<code>RaiderCharacter21</code>, aim <code>[0.71, -0.64, -0.28]</code>), Claw/Roar, <code>INCOMING BOLT</code> HUD via <code>vision_analyze</code>, plus owner DualSense playtest (<code>GATE GREEN</code>).</td>
+</tr>
+<tr>
+<td>2026-11-15</td>
+<td><code>T-052</code> 10x Dragon gold volume + mirror-shiny metallic PBR polish</td>
+<td><code>PIE</code></td>
+<td>Gemini 4 Hydrogen + UE 5.9 <code>MaterialEditingLibrary</code> + <code>SceneCaptureToolset</code> + <code>vision_analyze</code></td>
+<td>Scaled <code>ADragonHoardPileActor</code> to <code>4,538</code> <code>CastShadow=false</code> instances (<code>112</code> mounds, <code>1,616</code> clusters, <code>570</code> stacks, <code>2,200</code> tilted loose coins, <code>40</code> chests), upgraded the metallic coin PBR shader (<code>Metallic=1.0</code>, <code>Roughness=0.06–0.16</code>) &amp; mound PBR shader (<code>Metallic=0.98</code>, <code>Roughness=0.08–0.22</code>, <code>UVTiling=6.0</code>) + <code>CavernCrownSunShaft</code> (<code>SpecularScale=2.2</code>). <code>40/40</code> tests (<code>76.4%</code> coverage) + 3 live PIE captures verified mirror gold luster &amp; clear takeoff lane via <code>vision_analyze</code> (<code>GATE GREEN</code>).</td>
+</tr>
+<tr>
+<td>2026-11-15</td>
+<td><code>T-039</code> Dragon cavern coin flood + reflective gold PBR + sun shaft</td>
+<td><code>PIE</code></td>
+<td>Gemini 4 Hydrogen + UE 5.9 <code>MaterialEditingLibrary</code> + <code>SceneCaptureToolset</code> + <code>vision_analyze</code></td>
+<td>Upgraded <code>ADragonHoardPileActor</code> + <code>FHoardAndScentMath</code> (<code>26</code> mounds, <code>345</code> coin clusters, <code>109</code> stacks, <code>305</code> tilted glint coins, <code>10</code> chests = <code>795</code> <code>CastShadow=false</code> instances at <code>1,000 G</code> + golden bounce lights), authored dedicated gold coin &amp; mound PBR shaders, and calibrated <code>CavernCrownSunShaft</code> in <code>DirectorsCutArena.umap</code>. <code>40/40</code> tests (<code>76.4%</code> coverage) + live PIE gameplay &amp; 3/4 cavern captures verified rich 24k gold with zero whiteout via <code>vision_analyze</code> (<code>GATE GREEN</code>).</td>
+</tr>
+<tr>
+<td>2026-11-15</td>
+<td><code>T-051</code> Death/hoard-loss restart fix + <code>T-045</code>/<code>T-010</code> parallel docs</td>
+<td><code>PIE</code></td>
+<td>Gemini 4 Hydrogen + UE 5.9 <code>SceneCaptureToolset</code> + <code>vision_analyze</code></td>
+<td>Fixed <code>OnRestartClicked()</code> hoard/raider/projectile cleanup (<code>ResetHoard</code>, <code>ResetSession</code> actor purge), <code>SetInputMode(GameAndUI/GameOnly)</code> mouse focus, <code>SpaceBar</code> Play Again, and overlay <code>ZOrder(20)</code>; saved <code>docs/ITCH-SUBMISSION.md</code> &amp; <code>docs/TRAILER-SCRIPT.md</code>. <code>40/40</code> tests (<code>76.0%</code> coverage) + live PIE (<code>ApplyDamageToDragon(5000)</code> -&gt; <code>FINAL_CUT_END</code> -&gt; <code>OnRestartClicked</code> -&gt; <code>PLAYING</code> <code>health=1.0</code>, <code>raiders_after=22</code>, verified via <code>vision_analyze</code>, <code>GATE GREEN</code>).</td>
+</tr>
+<tr>
+<td>2026-11-15</td>
+<td><code>T-050</code> HUD Infamy rename &amp; Hoard Gold / Infamy panel visibility lock</td>
+<td><code>PIE</code></td>
+<td>Gemini 4 Hydrogen + UE 5.9 <code>SceneCaptureToolset</code> + <code>vision_analyze</code></td>
+<td>Renamed <code>NOTORIETY</code> -&gt; <code>INFAMY: LVL X / 5</code>, locked <code>LeftStatusPanel</code>/<code>RightStatusPanel</code> at <code>ZOrder(12)</code> with <code>210px</code> <code>USizeBox</code> min width above letterbox bars, verified <code>39/39</code> tests (<code>74.2%</code> coverage) + live UE 5.9 PIE gameplay screenshot via <code>vision_analyze</code> (<code>GATE GREEN</code>).</td>
+</tr>
+<tr>
+<td>2026-11-15</td>
+<td><code>T-038</code> Video quality settings menu (presets, resolution scale, VSync)</td>
+<td><code>PIE</code></td>
+<td>Gemini 4 Hydrogen + UE 5.9 <code>SceneCaptureToolset</code> + <code>vision_analyze</code></td>
+<td>Added <code>ApplyVideoSettings()</code> (<code>UGameUserSettings</code> scalability <code>LOW</code>/<code>MEDIUM</code>/<code>HIGH</code>/<code>EPIC</code>, <code>ResolutionScale</code> <code>50%–100%</code>, <code>VSync</code>) + <code>ADragonPawn::BeginPlay</code> startup apply + rows 3–5 &amp; <code>BACK</code> button in <code>SETTINGS</code> overlay. <code>39/39</code> tests (<code>74.1%</code> coverage) + live PIE (<code>ugs_shadow_quality=2</code>, <code>ugs_vsync=true</code>, 6-row <code>SETTINGS</code> card verified zero-clip via <code>vision_analyze</code>, <code>GATE GREEN</code>).</td>
+</tr>
+<tr>
+<td>2026-11-15</td>
+<td><code>T-049</code> Mouse flight look sensitivity setting + snappier default</td>
+<td><code>PIE</code></td>
+<td>Gemini 4 Hydrogen + UE 5.9 <code>SceneCaptureToolset</code> + <code>vision_analyze</code></td>
+<td>Added <code>FDragonSettingsMath</code> + <code>DragonSettings.ini</code> persistence (<code>0.25x</code>–<code>4.00x</code>, default <code>2.00x</code> -&gt; <code>0.24</code> deg/delta), wired <code>ADragonPawn::PollPlayerControls</code>, added <code>MOUSE SENSITIVITY</code> slider &amp; gold focus highlight to <code>SETTINGS</code> overlay (<code>WASD</code>/Arrows/D-Pad + mouse drag). <code>38/38</code> tests (<code>73.5%</code> coverage) + live PIE (<code>initial_scale=2.0</code>, <code>SettingsOverlay</code> inspected cleanly via <code>vision_analyze</code>, <code>GATE GREEN</code>).</td>
+</tr>
+<tr>
+<td>2026-11-15</td>
+<td><code>T-047</code> Start landed on cavern floor + Title screen paused</td>
+<td><code>PIE</code></td>
+<td>Gemini 4 Hydrogen + UE 5.9 <code>SceneCaptureToolset</code> + <code>vision_analyze</code></td>
+<td>Grounded <code>ADragonPawn</code> on cavern floor at <code>BeginPlay</code> (<code>TryStartGroundedOnFloor</code>, <code>GroundIdle</code>, <code>DragonMesh-&gt;bTickEvenWhenPaused=true</code>), paused world on Title/menus without ducking Title music, froze <code>URaiderDirectorSubsystem</code> + snatch/deposit until <code>OnPlayClicked</code>. Verified <code>37/37</code> tests (<code>72.0%</code> coverage) + live PIE (<code>Title</code> stationary <code>[-3200,0,198.1]</code> <code>world_time=0.0</code> <code>GROUND_IDLE</code> -&gt; <code>OnPlayClicked</code> -&gt; <code>RequestFlap</code> airborne <code>[-1901.6,0,810.6]</code> <code>POWER_FLAP</code>, <code>GATE GREEN</code>).</td>
+</tr>
+<tr>
+<td>2026-11-15</td>
+<td><code>T-048</code> AlwaysCook fix for packaged empty dragon</td>
+<td><code>packaged+human</code> (cooked pak + <code>.app</code> boot log)</td>
+<td>Gemini 4 Hydrogen</td>
+<td>Root-caused friend's empty-dragon Win64 build (<code>ReferencedSet.txt</code> had <code>653</code> map assets, missing <code>/Game/Meshy/Dragon</code>, <code>/Game/Raiders</code>, <code>/Game/FX</code>, <code>/Game/Audio</code>). Added <code>+DirectoriesToAlwaysCook</code> in <code>Config/DefaultGame.ini</code>, <code>ADragonPawn::BeginPlay</code> asset-load log, and <code>FPackagingAlwaysCookConfigTest</code>. <code>Scripts/package.sh</code> (<code>1m 41s</code>, <code>849</code> cooked assets, <code>956 MB</code> Paks / <code>1.6 GB</code> <code>.app</code>) + launching <code>.app</code> logged <code>HeroMesh=SK_HeroDragon Clips=7/7 FireFX=NS_DragonFireBreath</code>; <code>Scripts/gate.sh</code> (<code>36/36</code>, <code>72.0%</code>, <code>GATE GREEN</code>).</td>
+</tr>
+<tr>
+<td>2026-11-14</td>
+<td><code>T-040</code> Perimeter super-tall mountain ranges</td>
+<td><code>PIE</code></td>
+<td>Gemini 4 Hydrogen + <code>utm_arena</code> + UE 5.9 <code>SceneCaptureToolset</code> + <code>vision_analyze</code></td>
+<td>Raised <code>UTM_Generated</code> rim (<code>239 m</code>, <code>Auston_Sculpt</code> preserved) + added 12 <code>SM_PerimeterMountainRange</code> (<code>357 m</code> Nanite slate ridges, Lumen indirect disabled); <code>32/32</code> Python tests, 3 high-altitude 360° horizon captures verified clean via <code>vision_analyze</code>, <code>Scripts/gate.sh</code> green (<code>35/35</code>, <code>71.9%</code>).</td>
+</tr>
+<tr>
+<td>2026-11-14</td>
+<td><code>T-036</code> Dwarven Mountain Gate solid masonry rebuild</td>
+<td><code>PIE</code></td>
+<td>Gemini 4 Hydrogen + <code>utm_arena</code> + UE 5.9 <code>SceneCaptureToolset</code> + <code>vision_analyze</code></td>
+<td>Eliminated 18 cm/angular air gaps, 5–9 m floating lintel void, and Nanite 15% decimation on <code>SM_DwarvenGateArch</code> (<code>684</code> tris flush interlocking masonry + cliff-embedded bastions + 5 merlons); <code>30/30</code> Python tests, 3 visual angles verified clean via <code>vision_analyze</code>, <code>Scripts/gate.sh</code> green (<code>35/35</code>, <code>71.9%</code>).</td>
+</tr>
+<tr>
+<td>2026-11-14</td>
+<td><code>T-035</code> Failsafe <code>.app</code> package smoke, private GitHub repo &amp; Win64 transfer prep</td>
+<td><code>packaged+human</code> (boot log proven; display check in <code>T-009</code>)</td>
+<td>Gemini 4 Hydrogen</td>
+<td>First full <code>RunUAT BuildCookRun</code> Mac package succeeded in <code>14m 20s</code> (<code>1.2 GB</code> <code>.app</code>, <code>573 MB</code> UE content, <code>716 MB</code> zipped <code>&lt; 1 GB</code> itch.io limit); packaged binary mounted <code>.utoc</code>/<code>.pak</code> &amp; loaded <code>DirectorsCutArena</code> cleanly (<code>Starting Game</code>); created private <code>SnoobieJunes/under-the-mountain-part-deux</code> with <code>LICENSE</code> (MIT + Keith music carve-out), <code>CONTRIBUTING.md</code>, CI hygiene workflow; staged clean <code>Saved/Win64Transfer/</code> archive for <code>T-007</code>; <code>Scripts/gate.sh</code> green (<code>35/35</code> tests, <code>71.9%</code> coverage).</td>
+</tr>
+<tr>
+<td>2026-11-14</td>
+<td><code>T-032</code> <code>goose-deuce</code> cadence sweep #2 &amp; pre-deadline seed</td>
+<td><code>unit</code></td>
+<td>Gemini 4 Hydrogen</td>
+<td>Audited <code>T-026..T-034</code> + reconstructed <code>de41930</code>; locked local failsafe <code>v0.9-failsafe</code> / <code>failsafe-sat-night</code> (<code>38a8f6f</code>); reconciled <code>docs/PLAN.md</code>, <code>PRE-JAM-DECLARATION.md</code>, <code>README.md</code>; ratcheted coverage floor <code>50% -&gt; 65%</code> (<code>71.9%</code> measured); seeded <code>T-035..T-046</code> &amp; deferred <code>T-023..025</code> to <code>## Later</code>; stranger test &amp; <code>Scripts/board-check.sh</code> green.</td>
+</tr>
+<tr>
+<td>2026-11-14</td>
+<td><code>T-034</code> Credits layout: Auston above tools, Keith keeps the score</td>
+<td><code>PIE</code></td>
+<td>Grok 4.7</td>
+<td>Auston LeRoy is 44pt, Keith Vernon-Hutchinson is 40pt (10% smaller). Tools are labeled rows under Auston. Hutchinson Music legal block and the four track titles stay under Keith. Owner playtested the card. <code>35/35</code> tests, <code>71.9%</code> coverage, <code>GATE GREEN</code>.</td>
+</tr>
+<tr>
+<td>2026-11-14</td>
+<td><code>T-033</code> Menu Credits card</td>
+<td><code>PIE</code></td>
+<td>Grok 4.7</td>
+<td>No ID3 title tags on the four mp3s. Card uses the file labels: Desert Winds, Ryze of the Darkness (<code>RyZE oF thE DarKneSS</code>, not Rise), Drooon Dark Wizard of War, Vikings Logo. <code>The Ancient One</code> and unimported <code>VIKINGS SOUNDS.mp3</code> are not listed. <code>35/35</code> tests, <code>71.6%</code> coverage, live PIE capture, <code>GATE GREEN</code>.</td>
+</tr>
+<tr>
+<td>2026-11-14</td>
+<td>Dragon SFX pack + independent Music/Effects sliders</td>
+<td><code>unit</code> (PIE deferred)</td>
+<td>Grok 4.7 + FAL <code>elevenlabs/sound-effects/v3</code> (~$0.27, 137s billed including rejected takes)</td>
+<td>Owner locked the screen, so no PIE. Replaced the thin procedural roar/flap/wind/breath/coins with the FAL pack, kept all four friend tracks (title still <code>Rise of Darkness</code>), and added a Sound page (Square) with Music 40 / Effects 75 defaults saved to <code>Saved/Config/DragonAudio.ini</code>. Flap cue gain <code>0.20</code>, music bed <code>0.26</code>, so equal sliders keep the score and the wings under the breath. <code>34/34</code> headless tests, 0 failures.</td>
+</tr>
+<tr>
+<td>---</td>
+<td>---</td>
+<td>---</td>
+<td>---</td>
+<td>---</td>
+</tr>
+<tr>
+<td>2026-11-12</td>
+<td><code>T-000</code> Clean-room UE 5.9 scaffold + Win64/Mac gates</td>
+<td><code>unit</code></td>
+<td>Gemini 4 Carbon + Grok 4.7 (<code>wow</code> scope/risk audit)</td>
+<td>Clean <code>git init</code>, <code>bUseUnity=false</code> MSVC-safe module, <code>TargetAllowList=["Editor"]</code> on MCP/AllToolsets, <code>llvm-cov</code> coverage + <code>gate.sh</code> green on first run. Grok 4.7 adversarial pass killed Web/Wasm boondoggle (<code>&lt;500 MB</code> / <code>2 GB</code> cap) and enforced the Hour-1 DualSense flight gate.</td>
+</tr>
+<tr>
+<td>2026-11-12</td>
+<td><code>T-001</code> Hero Dragon Asset Pass (Concept -&gt; 155k 8K PBR -&gt; Hinged-Jaw/Kitbash Rig -&gt; UE 5.9 PIE)</td>
+<td><code>PIE</code></td>
+<td>Gemini 4 Carbon + FAL <code>nano-banana-pro</code> (18 plates) + Meshy MCP (<code>nano-banana-pro</code> / <code>gpt-image-2-5-flare</code> / <code>meshy-7.1</code> Ultra 2K geom + 8K PBR: 167 cr) + Blender 5.2</td>
+<td><strong>V1 vs V2 breakthrough:</strong> V1 burned 4 broken dragon rig rounds because folded wings fused to ribs and scale broke silently. In V2, owner co-directed <code>#1</code> (<em>Iron-Hoard Obsidian Dragon</em> — coal-sheen scales + melted swords/crowns/coins armor); deterministic Blender Y-slice vertex test caught <code>r1</code>'s missing forelimbs immediately, upgraded <code>r5</code> to <code>155,724</code> tris + <code>8K</code> PBR, bisected a real mechanical <code>jaw</code> hinge + rigid-bone hard-surface sword hilts in <code>build_hero_dragon_rig.py</code>, caught &amp; fixed Blender FBX <code>0.01</code> anim scale (<code>unit_scale=0.01</code>) during live UE 5.9 PIE verification (<code>951 cm</code> wingspan, 5 clips).</td>
+</tr>
+<tr>
+<td>2026-11-12</td>
+<td><code>T-002</code> DualSense Arcade Flight Gate (<code>FlightArena</code> + live PS5 DualSense feel sign-off)</td>
+<td><code>PIE</code></td>
+<td>Gemini 4 Carbon (<code>FArcadeFlightMath</code> + <code>ADragonPawn</code> + <code>UDragonAnimInstance</code> + live UE 5.9 MCP)</td>
+<td><strong>V1 vs V2 night-and-day:</strong> V1 rewrote flight 3 times off headless CSVs and still felt awful on a controller. V2 passed owner PS5 DualSense feel gate on the <strong>first live playtest</strong> (<em>"STUPENDOUS... flight feels so fluid and animations are crisp"</em>); owner screenshot caught a front-chest forelimb skinning pull + texture streaming mip blur, both fixed immediately (<code>spine_03</code> chest partition + <code>NeverStream=True</code> 8K mip lock); <code>llvm-cov</code> line coverage <code>81.4%</code> (<code>&gt;=50%</code> floor).</td>
+</tr>
+<tr>
+<td>2026-11-12</td>
+<td><code>T-012</code> Weld <code>74,219</code> glTF UV-seam vertices in dragon shoulder skinning</td>
+<td><code>PIE</code></td>
+<td>Gemini 4 Carbon + <code>ffmpeg</code> frame inspection + Blender 5.2</td>
+<td>Owner <code>9.34.55 PM.mov</code> recording caught shoulders splitting open along glTF UV-island borders during <code>Flap</code>. Root-caused to <code>74,219</code> UV-split duplicate vertices drifting apart under edge-only Laplacian smoothing; welded by 3D spatial position + <code>smoothstep</code> scapula ramp (<code>0</code> shoulder cracks across full flap stroke).</td>
+</tr>
+<tr>
+<td>2026-11-13</td>
+<td><code>T-013</code> Watertight chest/sternum weld + 37-bone knee/raptor-claw rig + Day 1 Title Showcase (<code>DirectorsCutShowcase</code>)</td>
+<td><code>PIE</code></td>
+<td>Gemini 4 Carbon + Meshy (<code>gpt-image-2-5-flare</code> + <code>meshy-t2.5</code> 4K PBR: 72 cr across 3 hoard/castle props) + Blender 5.2</td>
+<td>Owner screenshots caught <code>Walk</code> lower-chest scissor tear (<code>z=106.9cm</code> sternum straddling <code>X=0</code>) and stiff flight claws. Physically merged <code>74,229</code> glTF UV-seam vertices via <code>bmesh.ops.remove_doubles</code> (<code>0</code> BMLoop UV loss, <code>0</code> chest tears), added 4 <code>claws_front/hind</code> talon bones (<code>37</code> bones total), rendered 5x <code>4.0s</code> animation <code>.mp4</code>s, and built <code>/Game/Maps/DirectorsCutShowcase</code> 1080p Day 1 Title Screen &amp; live Lumen showcase video.</td>
+</tr>
+<tr>
+<td>2026-11-13</td>
+<td><code>T-004</code> Volcanic Hoard Cavern + Sunlit Valley Arena (<code>DirectorsCutArena.umap</code>) + 3D Coin Kit</td>
+<td><code>PIE</code></td>
+<td>Gemini 4 Hydrogen + UE 5.9 <code>FabToolset</code> (0 Meshy credits) + Blender 5.2</td>
+<td><strong>V1 vs V2 speed:</strong> Built <code>213</code>-actor vertical figure-8 arena (<code>DirectorsCutArena.umap</code>) in &lt;30 min using free Fab rocks, stone wall, and Birch Biome foliage (<code>0</code> Meshy credits) plus discrete 3D <code>SM_GoldCoin</code>/<code>Stack</code>/<code>Cluster</code> meshes, replacing <code>FlightArena</code> as startup map and verified live <code>ADragonPawn</code> flight in UE 5.9 PIE (<code>GATE GREEN</code>, <code>80.0%</code> coverage).</td>
+</tr>
+<tr>
+<td>2026-11-13</td>
+<td><code>T-014</code> Ground Locomotion (<code>Land</code>/<code>Walk</code>/<code>Takeoff</code>) + Core Combat + Soft Lock-On</td>
+<td><code>PIE</code></td>
+<td>Claude Opus 5.5 (<code>utm-wt-t014</code>) + Gemini 4 Hydrogen (QB merge, Niagara FX, <code>DragonCombatAndGroundTest.cpp</code>, PIE proof)</td>
+<td><strong>Opus 5.5 + Hydrogen parallel lane:</strong> Opus authored <code>FDragonGroundMath</code>, <code>FDragonCombatMath</code>, <code>UDragonCombatComponent</code>, <code>UDragonTargetableComponent</code>, <code>UDragonTargetSubsystem</code>, <code>ADragonTrainingTarget</code>, and <code>ADragonPawn</code> combat/walk wiring in an isolated worktree while Hydrogen built <code>DirectorsCutArena</code> + <code>/Game/FX/NS_DragonFireBreath</code> &amp; <code>NS_RoarShockwave</code>; merged cleanly with 0 compile errors, <code>68.0%</code> line coverage, and verified live PIE lock-on/roar/shield-break/claw/fire.</td>
+</tr>
+<tr>
+<td>2026-11-13</td>
+<td><code>T-005</code> Discrete 3D Coin Hoard, Claw Snatch/Carry &amp; Golden Scent Ribbons</td>
+<td><code>PIE</code></td>
+<td>Gemini 4 Hydrogen + Blender 5.2</td>
+<td>Built <code>FHoardAndScentMath</code>, <code>UHoardAndScentSubsystem</code>, <code>ATreasureChestActor</code>, and <code>ADragonHoardPileActor</code> (<code>HISM</code> discrete 3D <code>SM_GoldCoinCluster</code>/<code>Stack</code>/<code>Chest</code> + <code>NS_GoldCoinBurst</code> + <code>NS_GoldenScentRibbon</code>), eliminating V1's lumpy gold hill look; verified live PIE swoop-snatch -&gt; scent active -&gt; deposit -&gt; coin cluster growth (<code>70.5%</code> coverage, <code>GATE GREEN</code>).</td>
+</tr>
+<tr>
+<td>2026-11-13</td>
+<td><code>T-006</code> Caravan Knights, Cavern Sneak Thieves, <code>1★–5★</code> Notoriety &amp; 5-Min Siege Loop</td>
+<td><code>PIE</code></td>
+<td>Grok 4.7 (<code>wow</code>, <code>utm-wt-t006</code>) + Gemini 4 Hydrogen (runtime actors, Fab <code>SK_MER_ME_Outfit01</code>, PIE proof)</td>
+<td><strong>Grok 4.7 + Hydrogen parallel lane:</strong> Grok authored <code>FRaiderBrainMath</code>, <code>FNotorietyAndSessionMath</code>, and 6 unit tests (<code>93.5%</code> math coverage) in an isolated worktree; Hydrogen wired <code>ARaiderCharacter</code>, <code>ARaiderProjectileActor</code>, <code>URaiderDirectorSubsystem</code>, and Fab's <code>AAA Modular Mercenary System</code> + <code>Medieval Burlap Sack Pack</code> (<code>0</code> Meshy credits), proving live PIE telegraphed bolt firing &amp; dragon HP damage (<code>0.988</code>, <code>74.8%</code> overall coverage, <code>GATE GREEN</code>).</td>
+</tr>
+<tr>
+<td>2026-11-13</td>
+<td><code>T-003</code> "Director's Cut" Cinema Action-Cam (<code>L1</code>/<code>Tab</code>) + Minimal Combat HUD</td>
+<td><code>PIE</code></td>
+<td>Gemini 4 Hydrogen</td>
+<td>Built <code>FDirectorsCutMath</code>, <code>UDirectorsCutComponent</code> (<code>0.28x</code> slow-mo, 4 heroic smash-cut angles, <code>2.39:1</code> letterbox bars), and code-built <code>UCombatHUDWidget</code> (HP, Fire Heat, Hoard Gold, Notoriety ★, 5m timer, Theft Alert, <code>R3</code> lock-on reticle); caught &amp; fixed <code>BeginPlay</code> vs <code>PossessedBy</code> HUD ordering in live PIE (<code>70.3%</code> coverage, <code>GATE GREEN</code>).</td>
+</tr>
+<tr>
+<td>2026-11-13</td>
+<td><code>T-015</code> Hero Dragon Rig &amp; Anim Polish (Folded Walk Wings, 8–14 cm Fangs, <code>+38°</code> Crimson Cavity, <code>IdleHover</code> &amp; <code>ClawSwipe</code>)</td>
+<td><code>PIE</code></td>
+<td>Gemini 4 Hydrogen + Blender 5.2 + UE 5.9 MCP</td>
+<td>Diagnosed hollow mouth &amp; pinned lower-lip split (<code>signed_d == 0</code> fell into <code>head</code>!), sealed watertight vaulted crimson palate/tongue/throat + 16 curved <code>8–14 cm</code> ivory fangs (<code>157,144</code> tris), parent-compensated flank-folded wings (<code>Walk</code>/<code>Idle</code> width cut <code>951 cm -&gt; ~265 cm</code>), added wing-tread <code>IdleHover</code> + <code>ClawSwipe</code> (<code>Square</code>/<code>E</code> via <code>TriggerClawSwipeWindow</code>), verified all 4 states + wing-tread delta (<code>153 cm</code> beat) in live UE 5.9 PIE, fixed <code>ADragonPawn::ShouldTakeDamage</code> (<code>71.6%</code> coverage, <code>GATE GREEN</code>), and caught/filed pre-existing <code>T-005</code>/<code>T-006</code> world-test mask (<code>T-021</code>).</td>
+</tr>
+<tr>
+<td>2026-11-13</td>
+<td><code>T-022</code> Hero Dragon Z-Fold Wings, S-Curved Jaw/Canines, 3D Slit Eyes, Dark Maw + <code>MouthFireLight</code> &amp; Obsidian Polish</td>
+<td><code>PIE</code></td>
+<td>Gemini 4 Hydrogen + Blender 5.2 + PIL/NumPy + UE 5.9 MCP</td>
+<td>Replaced hairpin wing overlap with raised-elbow arch (<code>44° -&gt; 24° -&gt; 12°</code> roll), sculpted S-curved dragon lip + 24 fluted recurved teeth (<code>M_DragonFangs_Enamel</code>), embedded 3D molten-amber slit eyes (<code>M_DragonEye_Slit</code>), darkened mouth interior (<code>M_DragonMouth_Wet</code>) lit dynamically during fire breath via <code>ADragonPawn::MouthFireLight</code>, welded wing-root/snout boundary slits, and despeckled 8K obsidian scales (<code>0</code> Meshy credits spent). Reverted an experimental mid-task wing-patch/chest-armor pass on owner review and split remaining single-purpose polish items into <code>T-023</code>, <code>T-024</code>, <code>T-025</code> (<code>71.4%</code> coverage, <code>GATE GREEN</code>).</td>
+</tr>
+<tr>
+<td>2026-11-13</td>
+<td><code>T-016</code> Obsidian Mountain &amp; Valley Terrain Expansion (<code>+75%</code> Cavern, <code>+50%</code> Valley, <code>ALandscape</code>, <code>PCG_BirchForest</code>, Hoard Glow, Clean Lumen)</td>
+<td><code>PIE</code></td>
+<td>Claude Opus 5.5 (layout, <code>AArenaSpawnMarker</code> C++, offline terrain/solid bake) + Gemini 4 Hydrogen (UE 5.9 <code>GeometryScript</code>/<code>Landscape</code>/<code>PCG</code>/<code>MaterialEditingLibrary</code> build, visual iteration, <code>SurfaceCache</code> tuning, gate)</td>
+<td>Replaced flat slabs/boulders with 8 Nanite <code>SM_LonelyMountain_Wedge_0..7</code> (<code>CTF_USE_COMPLEX_AS_SIMPLE</code>, dual <code>M_LonelyMountainSlateMoss</code>/<code>M_AnthraciteCavernWall</code> slots), <code>SM_DwarvenGateArch</code>, <code>1009×757</code> <code>ALandscape</code> (<code>UTM_Generated</code> + <code>Auston_Sculpt</code>, 4 paint layers), <code>8</code> <code>PCG_BirchForest</code> volumes (<code>6,200+</code> instances), <code>21 m</code> Keep towers (<code>22x</code> fix), <code>AArenaSpawnMarker</code> draggable wave spawns (<code>98.6%</code>/<code>100%</code> coverage), golden hoard bounce + <code>18°</code> crown god-ray, and <code>r.LumenScene.SurfaceCache</code> sizing (<code>72.3%</code> overall coverage, <code>29/29</code> Python tests, owner PIE approved).</td>
+</tr>
+<tr>
+<td>2026-11-14</td>
+<td><code>T-021</code> Fix <code>Hoard.SnatchDepositAndTheftScent</code> &amp; <code>Raiders.WorldIntegration</code> + <code>test-fast.sh</code> Log Gate</td>
+<td><code>unit</code></td>
+<td>Gemini 4 Hydrogen</td>
+<td>Fixed both pre-existing <code>T-005</code>/<code>T-006</code> world-test failures (<code>RegisterChest(StolenChest)</code> at spawn in <code>TryStealFromHoard</code>, <code>FSessionTuning::StartingHoardGold = 1000.0f</code> matching <code>UHoardAndScentSubsystem::HoardGold</code>), and hardened <code>Scripts/test-fast.sh</code> + <code>Scripts/coverage.sh</code> with <code>-abslog</code> and <code>Result={Fail}</code> gating (<code>21/21</code> automation tests passing, <code>73.3%</code> line coverage, <code>GATE GREEN</code>).</td>
+</tr>
+<tr>
+<td>2026-11-14</td>
+<td><code>T-017</code> Flight Hover Micro-Bob, Smooth Flared Landing, Ground-Strafe Lock &amp; Fire Velocity Inheritance</td>
+<td><code>PIE</code></td>
+<td>Grok 4.7 (<code>wow</code> C++ draft) + Gemini 4 Hydrogen (UE 5.9 Niagara <code>NS_DragonFireBreath</code> wiring, PIE proof, gate)</td>
+<td>Added <code>FDragonGroundMath::ComputeLandingFlare</code> (<code>0.35 s</code> SmoothStep settle replacing 1-frame Z/pitch/roll snap), <code>HoverBobAmplitude</code>/<code>HoverBobFrequency</code>/<code>HoverBobPhase</code> buoyant hover bob, <code>L2+R1</code>/<code>Shift+LMB</code>/<code>R3</code> Ground-Strafe Lock holding altitude while pitching snout onto ground soldiers, and <code>User.InheritedVelocity</code> + <code>User.ForwardSpeed</code> on <code>NS_DragonFireBreath</code> (<code>26/26</code> automation tests passing, <code>74.6%</code> line coverage, live PIE verified, <code>GATE GREEN</code>).</td>
+</tr>
+<tr>
+<td>2026-11-14</td>
+<td><code>T-018</code> Hold-to-Sniff Vaporous Golden Scent Streams (Distance-Opacity &amp; Dispersal)</td>
+<td><code>PIE</code></td>
+<td>Gemini 4 Hydrogen</td>
+<td>Replaced passive solid chest lines with Hold-to-Sniff (<code>L3</code>/<code>V</code>/<code>RMB</code>) vapor streams (<code>FHoardAndScentMath::ComputeScentStreamParams</code>, <code>ATreasureChestActor::UpdateSniffStream</code>, <code>UHoardAndScentSubsystem::SetSniffActive</code>) + <code>NS_GoldenScentRibbon</code> <code>User.ScentOpacity</code>/<code>ScentWidth</code>/<code>ScentColor</code>/<code>SniffTargetOffset</code>/<code>StreamSpeed</code> (<code>27/27</code> automation tests passing, <code>75.0%</code> line coverage, live PIE verified, <code>GATE GREEN</code>).</td>
+</tr>
+<tr>
+<td>2026-11-14</td>
+<td><code>T-019</code> +75% Dragon Fire Breath &amp; Medieval Plate Knight / Hooded Thief Models</td>
+<td><code>PIE</code></td>
+<td>FAL <code>image_generate</code> (2 plates) + Blender 5.2 + Gemini 4 Hydrogen</td>
+<td>Scaled <code>NS_DragonFireBreath</code> +75% (<code>Flame Scale=1.75</code>, <code>Lifetime Scale=1.75</code>, <code>Spawn Rate=265</code>) + <code>FireLightIntensity=105 cd</code> / <code>MouthFireLight</code> (<code>0.65x</code>, <code>340 cm</code>); authored rigged <code>SK_MedievalKnight</code>, <code>SK_HoodedThief</code>, and <code>SM_KnightKiteShield</code> in Blender 5.2 (<code>Content/Python/build_medieval_raiders.py</code>) and wired <code>ARaiderCharacter::ApplyArchetypeVisuals</code> (<code>27/27</code> tests, <code>74.8%</code> coverage, live PIE verified, <code>GATE GREEN</code>).</td>
+</tr>
+<tr>
+<td>2026-11-14</td>
+<td><code>T-020</code> Combat Polish: Dragon Dodge/Block, Targeting Reticle UI &amp; Hit-Feel Tuning</td>
+<td><code>PIE</code></td>
+<td>Gemini 4 Hydrogen</td>
+<td>Added <code>UDragonCombatComponent::TriggerDodgeOrBlock</code> (<code>L2+Cross</code>/<code>Shift+Space</code>/<code>C</code> with <code>0.45 s</code> i-frames + <code>900 cm</code> bolt deflection) and upgraded <code>UCombatHUDWidget</code> with locked-target HP bar, <code>SHIELDED</code>/<code>EXPOSED</code> badge, and <code>INCOMING BOLT</code> threat alert (<code>28/28</code> automation tests passing, <code>73.4%</code> line coverage, live PIE verified, <code>GATE GREEN</code>).</td>
+</tr>
+<tr>
+<td>2026-11-14</td>
+<td><code>T-011</code> <code>goose-deuce</code> cadence sweep #1</td>
+<td><code>unit</code></td>
+<td>Gemini 4 Hydrogen</td>
+<td>Audited <code>goose-deuce.md</code>, <code>docs/PLAN.md</code> (§2.7 audio), <code>PRE-JAM-DECLARATION.md</code>, and <code>TASKS.md</code>; seeded focused owner-feedback polish queue (<code>T-026..T-031</code>).</td>
+</tr>
+<tr>
+<td>2026-11-14</td>
+<td><code>T-026</code> Spidey-Sense Cartoon Pie-Whiff Scent Trails (<code>T-018</code> Redo)</td>
+<td><code>PIE</code></td>
+<td>Gemini 4 Hydrogen</td>
+<td>Linked <code>NS_GoldenScentRibbon</code> <code>ScaleColor.Scale Alpha</code> -&gt; <code>User.ScentOpacity</code>, expanded <code>FixedBounds</code> (<code>±60,000 cm</code>), and swept the world-space emitter along a curling snout-to-chest curve whenever treasure moves anywhere on the map or <code>L3</code>/<code>V</code>/<code>RMB</code> is held (<code>28/28</code> tests, <code>73.7%</code> coverage, live PIE verified <code>2138.2 cm</code> sweep, <code>GATE GREEN</code>).</td>
+</tr>
+<tr>
+<td>2026-11-14</td>
+<td><code>T-008</code> AAA UI Shell (Title/Pause/Final Cut) + Audio Pass (Friend Music + 7 SFX)</td>
+<td><code>PIE</code></td>
+<td>Gemini 4 Hydrogen + <code>ffmpeg</code> + <code>numpy</code></td>
+<td>Imported 4 friend original tracks (<code>Desert Winds</code>, <code>Rise of Darkness</code>, <code>Dark Wizard</code>, <code>Vikings Logo</code>) + synthesized 7 unclipped 48kHz SFX into <code>/Game/Audio/</code>; built <code>UDragonAudioSubsystem</code> + <code>FDragonAudioMath</code> and upgraded <code>UCombatHUDWidget</code> with <code>Title</code>/<code>Paused</code>/<code>FinalCutEnd</code> overlays + DualSense/KB+M navigation (<code>30/30</code> tests, <code>76.6%</code> coverage, live PIE Title screen verified, <code>GATE GREEN</code>).</td>
+</tr>
+<tr>
+<td>2026-11-14</td>
+<td><code>T-026</code>/<code>T-008</code> Rejection Rework: Curved Spline Vapor Tendrils, sRGB Obsidian/Gold UI Crest &amp; Exposure/Blur Fix</td>
+<td><code>PIE</code></td>
+<td>Gemini 4 Hydrogen + Blender 5.2 + UE 5.9 MCP + <code>vision_analyze</code></td>
+<td>Owner rejected <code>11.23.00 AM.mov</code> (<code>76c16dd</code> teleporting <code>NiagaraRibbonRenderer</code> caused jagged sky scribbles, washed-out linear-space Slate UI, and heavy valley glare/motion blur). Replaced the trail mesh with <code>ATreasureChestActor::ScentSplineTendril</code> (<code>USplineMeshComponent</code> + 32-segment crossed <code>/Game/FX/SM_ScentRibbonStrip</code> + vertical-rise Hermite curve) and <code>M_GoldenScentVapor</code> (WPO incense ripples + 3D Simplex noise + <code>PixelDepth</code> <code>350..900 cm</code> lens fade); converted <code>UCombatHUDWidget</code> to <code>FLinearColor::FromSRGBColor</code> + <code>FSlateRoundedBoxBrush</code> gold-rimmed obsidian/crimson frames, 2-column controls, and lower-center Title anchor; tuned <code>DirectorsCutArena</code> <code>PostProcessVolume</code> (<code>-0.20 EV</code>, <code>MotionBlurAmount=0.08</code>). Verified all 30 tests (<code>77.2%</code> coverage), live PIE captures via <code>vision_analyze</code>, and <code>GATE GREEN</code>.</td>
+</tr>
+<tr>
+<td>2026-11-14</td>
+<td><code>T-026</code> Hold-Fade Sniff + 3.5s Dragon Sense Pulse (Haptics &amp; Non-Cluttering Wisp)</td>
+<td><code>PIE</code></td>
+<td>Gemini 4 Hydrogen + UE 5.9 MCP + <code>vision_analyze</code></td>
+<td>Owner approved spline vapor &amp; requested scent only while holding Sniff (with smooth fade-out on release) plus a tactile Dragon Sense rumble + subtle fading directional wisp on theft. Added <code>StepSniffHoldAlpha</code> (<code>0.18 s</code> in / <code>0.70 s</code> out), <code>ComputeDragonSenseAlpha</code> (<code>3.5 s</code> decay), <code>TriggerDragonSensePulse</code> (<code>PlayDynamicForceFeedback</code> <code>0.65f</code>/<code>0.42s</code> + partial directional wisp), and lifecycle tests (<code>30/30</code> tests, <code>77.4%</code> coverage, live PIE verified idle/pulse/4s-expiry).</td>
+</tr>
+<tr>
+<td>2026-11-14</td>
+<td><code>T-027</code> Parallel Ground-Strafe Aim (<code>R3</code>/<code>F</code>) + <code>Options</code>/<code>R</code> Flight Reset</td>
+<td><code>unit</code> (PIE deferred)</td>
+<td>Grok 4.7</td>
+<td>Owner locked the machine and ordered no PIE/screenshots. Moved reset off <code>Triangle</code> onto <code>Options</code>/<code>R</code>. Stopped <code>SoftLockAim</code> from yawing <code>ControlRotation</code> (the loop). <code>ComputeParallelStrafeAim</code> keeps heading, pitches the snout/flame cone down (glance cap <code>42°</code>, drops behind the flight line), and altitude hold replaces the <code>L2+R1</code> hover-strafe. Watched the new tests fail on the yaw-chase stub (<code>12.5°</code> / <code>169°</code>), then pass. <code>31/31</code> tests, <code>77.6%</code> line coverage. PIE feel is the owner's playtest (<code>goose-deuce.md</code>).</td>
+</tr>
+<tr>
+<td>2026-11-14</td>
+<td><code>T-028</code> Volcanic Pressure-Release Firestorm (<code>10x</code> Inferno + <code>M_ScorchedEarthDecal</code> Wake)</td>
+<td><code>PIE</code></td>
+<td>Gemini 4 Hydrogen + UE 5.9 MCP + <code>vision_analyze</code></td>
+<td>Rebuilt <code>NS_DragonFireBreath</code> (<code>FlamesAndEmbers</code>, <code>Smoke</code>, <code>Lights</code>, fixed <code>±12,000 cm</code> bounds) with custom <code>M_DragonVolcanicFire</code>, <code>M_DragonVolcanicSmoke</code>, and <code>M_ScorchedEarthDecal</code>; expanded fire combat cone (<code>5,800 cm</code>, <code>22°</code>, <code>210 DPS</code>, <code>0.28/s</code> heat) and added <code>FDragonScorchMath</code> + <code>UDecalComponent</code> ring pool + <code>FireImpactLight</code> + non-inverse-squared mouth/breath lighting (<code>DragonScorchMath.cpp</code> <code>84.7%</code> coverage). Caught &amp; fixed 2 real issues via live PIE <code>vision_analyze</code>: (1) <code>AlphaCurve</code> <code>0-&gt;1</code> ramp over <code>0.05 s</code> created a 3 m snout gap -&gt; switched <code>t=0</code> alpha to <code>0.95</code> at <code>+36 cm</code> jaw origin; (2) early core HDR blew out pure white -&gt; dialed <code>M_DragonVolcanicFire</code> <code>hdr_boost</code> (<code>0.38..1.20</code>), <code>Opacity=0.62</code>, and <code>FireLightIntensity=72 cd</code>. Verified cavern mouth/fangs, canyon/valley <code>F</code> dive firestorm, and glowing molten scorch decals in live UE 5.9 PIE (<code>33/33</code> tests, <code>79.2%</code> line coverage, <code>GATE GREEN</code>).</td>
+</tr>
+<tr>
+<td>2026-11-14</td>
+<td><code>T-029</code> Meshy 8K/4K PBR Plate Knights (<code>K1</code>–<code>K3</code>) &amp; Hooded Thieves (<code>T2</code>) + Squad Formations &amp; Verb Reactions</td>
+<td><code>PIE</code></td>
+<td>Gemini 4 Hydrogen + FAL <code>image_generate</code> + Meshy MCP (<code>meshy-7.1</code> 8K/4K PBR + <code>meshy_rig</code> + <code>text_to_motion</code> + <code>meshy_animate</code>: <code>362</code> cr) + Blender 5.2 + UE 5.9 MCP + <code>vision_analyze</code></td>
+<td><strong>V1 vs V2 pipeline polish:</strong> Generated 3 Knight variants (<code>CrimsonVanguard</code>, <code>ObsidianDragonslayer</code>, <code>GildedPaladin</code>), <code>T2</code> Hooded Thief, <code>SM_KnightTowerShield</code>, and <code>SM_SiegeBallista</code> in <code>362</code> Meshy credits (<code>1,482 -&gt; 1,120</code>), retargeted missing Thief clips, built procedural <code>+X</code> <code>SM_KnightJavelin</code>/<code>SM_SiegeBolt</code>/<code>SM_ThiefDagger</code> in Blender 5.2, and authored pure C++ <code>URaiderAnimInstance</code> (<code>FAnimInstanceProxy</code>, 10 states) + <code>FRaiderSquadMath</code> shield-wall squads (up to <code>42</code> active units) + <code>UWidgetLayoutLibrary</code> floating unit HUD &amp; Lock-On cycling (<code>D-Pad</code>/<code>Wheel</code>/<code>Z</code>&amp;<code>X</code>). Caught &amp; fixed 5 real bugs via live UE 5.9 PIE <code>vision_analyze</code>: (1) Retina <code>ProjectWorldLocationToScreen</code> pushed floating badges offscreen -&gt; <code>ProjectWorldLocationToWidgetPosition</code>; (2) <code>SampleTerrainHeight</code> <code>+320 cm</code> trace snapped raiders onto canyon arches -&gt; clamped to <code>+35 cm</code> step-up; (3) <code>KnightHealth = 90</code> caused grounded Claws to skip knockback -&gt; <code>180.0f</code> (<code>140 dmg</code> shatters &amp; launches, 2nd swipe/Swoop ragdolls); (4) <code>K3</code> <code>1.15x</code> scale + sunken ballista wheels -&gt; <code>1.02x</code> + <code>-2.5 cm</code> Z; (5) <code>RightHand</code>/<code>LeftForeArm</code> socket rotations &amp; <code>StartingDragonHealth = 1000.0f</code> alignment, and <code>ComputeSeparationOffset</code> anti-stacking separation + floating badge de-overlap (<code>225 cm</code> / <code>235 cm</code> phalanx + wave-anchor offset). Verified all verbs live in PIE (<code>34/34</code> tests, <code>73.0%</code> line coverage, <code>GATE GREEN</code>).</td>
+</tr>
+</tbody>
+</table></div>
+</main>
+</body>
+</html>
