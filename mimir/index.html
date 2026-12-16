@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mímir: Segmented Collaboration Tubes and Co-Signed Human–Agent Keys</title>
+<meta name="description" content="Draft white paper for the Eldr network: cryptographic segmentation of multi-human, multi-AI workspaces into tubes with dual-signed PQ certificates and 2-of-2 MuSig2 Nostr tethering.">
+<link rel="canonical" href="https://snoobiejunes.github.io/mimir/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Mímir: Segmented Collaboration Tubes and Co-Signed Human–Agent Keys">
+<meta property="og:description" content="Replacing trust-by-policy AI message filters with hybrid ML-KEM-768 cryptographic tubes, co-signed capability certs, and cover-padded Nostr gift wraps.">
+<meta property="og:url" content="https://snoobiejunes.github.io/mimir/">
+<meta property="og:image" content="https://snoobiejunes.github.io/mimir/diagrams/01-tubes-architecture.png">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="mimir.css">
+</head>
+<body>
+<nav class="topbar" aria-label="Site">
+  <div class="topbar-inner">
+    <a class="topbar-brand" href="/">Auston LeRoy / Eldr</a>
+    <div class="topbar-links">
+      <a href="/writing/">Writing</a>
+      <a href="https://github.com/SnoobieJunes/Eldr/tree/mimir/spikes">Spike Code (GitHub)</a>
+      <a href="https://github.com/SnoobieJunes/Eldr/issues/54">#54 Wire Privacy</a>
+      <a href="https://github.com/SnoobieJunes/Eldr/issues/55">#55 Buzz MuSig2</a>
+    </div>
+  </div>
+</nav>
+
+<main>
+  <header class="paper-head">
+    <p class="paper-kicker">Eldr Network • Draft White Paper v0.1</p>
+    <h1>Mímir: Segmented Collaboration Tubes and Co-Signed Human–Agent Keys</h1>
+    <p class="paper-meta">December 2026 • Auston LeRoy &amp; Eldr Contributors • Branch: <code>SnoobieJunes/Eldr@mimir</code></p>
+  </header>
+
+  <section class="abstract-box" aria-labelledby="abstract-title">
+    <h2 id="abstract-title">Abstract</h2>
+    <p>Shared workspaces now put multiple humans and multiple AI agents inside the same conversation. Most messaging systems protect private threads in that setting with an honor-system filter: the client decrypts every message, then runs application logic to decide what text gets passed into a model prompt. Similarly, an AI agent holding its own standalone messaging or Nostr keypair can create side rooms, contact outsiders, or act after its owner meant to revoke it unless peers rely on soft client checks.</p>
+    <p><strong>Mímir</strong> replaces policy filtering with cryptographic blindness and replaces unconstrained agent keys with human–agent co-signing. Built exclusively from primitives already vetted in Eldr (<code>ML-KEM-768</code>, <code>X25519</code>, <code>Ed25519</code>, <code>AES-256-GCM</code>, <code>HKDF-SHA256</code>, and <code>secp256k1</code> BIP-327 <code>MuSig2</code>), Mímir splits a single workspace into independent encrypted "tubes." Invited humans automatically receive hybrid post-quantum keys for every tube in the workspace, while AI endpoints receive keys only for collaborative tubes where a human has co-signed their admission. Human-only tubes (<code>human_vault</code>) carry zero wrapped AI keys, so an excluded or compromised agent lacks the decryption keys even with full access to raw packets on the relay.</p>
+    <p>On the authority side, dual-signed post-quantum certificates govern encrypted workspaces, and live 2-of-2 <code>MuSig2</code> keys tether agents on public Nostr and Buzz relays. Together, they make it mathematically impossible for an agent to speak, escalate permissions, or spin up rogue rooms without its human's co-signature.</p>
+    <p>We implemented the design as an executable Swift 6 prototype against Eldr's core and Nostr libraries, verified 19 adversarial and metadata tests, measured key-wrap scaling from 2 to 25 endpoints, and built and tested the full mitigated cover-traffic delivery mode (Strategy C) eliminating both burst-count leakage and outer size deltas.</p>
+  </section>
+
+  <details class="toc" open>
+    <summary>Table of Contents</summary>
+    <ol>
+      <li><a href="#s1">The problem: trust by policy vs. trust by math</a></li>
+      <li><a href="#s2">System model and threat model</a></li>
+      <li><a href="#s3">Segmented cryptographic tubes</a></li>
+      <li><a href="#s4">Cryptographically co-signed keys</a></li>
+      <li><a href="#s5">Wire metadata and the burst-count leak</a></li>
+      <li><a href="#s6">Empirical verification and scaling</a></li>
+      <li><a href="#s7">Honest boundaries and limits</a></li>
+      <li><a href="#s8">Path into Eldr</a></li>
+      <li><a href="#refs">References &amp; Reference Spike File Map</a></li>
+    </ol>
+  </details>
+
+  <h2 id="s1">1. The problem: trust by policy vs. trust by math</h2>
+  <p>Suppose Alice and Bob share a workspace with two coding agents, Alice-AI and Bob-AI. In one thread, Alice and Bob talk through payroll, M&amp;A terms, or an active security incident. In another thread, they work alongside both agents on a code refactor.</p>
+  <p>In most chat tools today, that separation is cosmetic. One shared group key or plaintext log covers the room, and an <code>if</code> check decides which messages get fed into the LLM. The AI never lacked access to the private discussion. It simply promised not to look. Any filtering bug, prompt injection hidden in pasted text, bridge log dump, or compromised companion daemon turns private human messages into exposed context.</p>
+  <p>The sending path has the same structural flaw. When an agent holds its own messaging or Nostr keypair, nothing at the protocol layer stops a compromised or runaway agent from opening a side chat, sending messages to strangers, or continuing to post after its owner intended to shut it down. Other users have to trust that the agent's local software honored its rules.</p>
+  <p>A sound architecture for multi-human, multi-AI collaboration needs three guarantees:</p>
+  <ol>
+    <li><strong>Humans see the whole workspace.</strong> Anyone invited to or creating the workspace receives keys for every tube inside it, so no participant can open a secret backchannel that excludes invited humans.</li>
+    <li><strong>AIs are cryptographically blind to un-admitted tubes.</strong> Unadmitted agents hold zero key material for restricted tubes, and compromised agents lose access to both past messages (forward secrecy) and post-revocation traffic.</li>
+    <li><strong>No rogue AIs.</strong> Every agent is cryptographically tethered to a workspace human and cannot speak, join a tube, or create a chat without its owner's co-signature.</li>
+  </ol>
+
+  <h2 id="s2">2. System model and threat model</h2>
+  <p>A workspace holds a human roster (<code>H_1 ... H_m</code>) established by a creator-signed manifest, paired with tethered AI endpoints (<code>A_1 ... A_k</code>) running in separate keyholder processes, companion machines, or remote worker nodes.</p>
+  <p>Every human and every AI endpoint generates and stores its own keys locally: an <code>Ed25519</code> signing key, an <code>X25519</code> key-agreement key, an <code>ML-KEM-768</code> post-quantum encapsulation key, and optionally a <code>secp256k1</code> Nostr key. An AI endpoint never touches its owner's root identity or Nostr private keys.</p>
+  <p>We test the design against four threat classes:</p>
+  <ol>
+    <li><strong>Honest-but-curious relays:</strong> Observe every Nostr <code>kind: 1059</code> gift wrap, routing <code>p</code> tag, payload size, fuzzed timestamp, and publish burst count.</li>
+    <li><strong>Compromised or rogue AI endpoints:</strong> Control their own private keys, see all public relay traffic, and try to decrypt private tubes, spoof human authorship, turn read-only grants into writes or room creations, or replay older epochs.</li>
+    <li><strong>Revoked or outside endpoints:</strong> Once held a valid certificate in a previous epoch or sit outside the workspace altogether.</li>
+    <li><strong>Co-located and human-insider limits (outside key cryptography):</strong> An in-process model running inside the same OS sandbox RAM as the human UI (such as Apple <code>FoundationModels</code> inside EldrChat on iOS), and an invited human copying plaintext off their screen into a separate AI manually. Section 7 explains where cryptographic isolation stops on those two boundaries.</li>
+  </ol>
+
+  <h2 id="s3">3. Segmented cryptographic tubes</h2>
+  <p>Rather than encrypting an entire workspace under one group key, Mímir splits a single user-facing workspace into separate cryptographic tubes: a mandatory human-only vault (<code>human_vault</code>) alongside scoped collaborative tubes.</p>
+
+  <figure class="diagram">
+    <a href="diagrams/01-tubes-architecture.svg"><img src="diagrams/01-tubes-architecture.svg" alt="Mímir Architecture: Legacy software-filtered shared chat compared with Mímir cryptographically segmented post-quantum tubes"></a>
+    <figcaption>
+      <span>Figure 1 — Status quo software filtering vs. Mímir segmented PQ tubes.</span>
+      <span><a href="diagrams/01-tubes-architecture.svg">Open SVG</a> · <a href="diagrams/01-tubes-architecture.png">High-Res PNG</a></span>
+    </figcaption>
+  </figure>
+
+  <h3>3.1 Distributing tube keys</h3>
+  <p>Only a verified human in the workspace roster can create a tube or rotate its epoch key. When Alice creates a tube or changes who is inside it, her device and every receiving human verify three rules before accepting the new state:</p>
+  <ul>
+    <li><strong>Human distributor:</strong> The tube distribution is signed by a verified human in the workspace manifest. Any distribution authored by an AI key is rejected.</li>
+    <li><strong>Human completeness:</strong> Every human in the workspace appears in the recipient list. No human or AI can create a hidden tube inside the workspace that locks out another invited human.</li>
+    <li><strong>Vault isolation:</strong> A <code>human_vault</code> tube permits zero AI members and zero AI key wraps. Collaborative tubes admit an AI only when it holds a valid, unrevoked, unexpired co-signed certificate bound to that exact workspace and tube.</li>
+  </ul>
+  <p>For each epoch <code>e</code>, the distributor generates a fresh 32-byte random <code>epoch_secret</code> and wraps it individually for every admitted member <code>R</code> using <strong>hybrid post-quantum encapsulation</strong>: an ephemeral <code>X25519</code> key agreement combined with an <code>ML-KEM-768</code> encapsulation. Both shared secrets pass into <code>HKDF-SHA256</code> (scoped to the workspace ID, tube ID, epoch number, and recipient key) to derive a one-time <code>AES-256-GCM</code> wrapping key. An attacker trying to unwrap <code>epoch_secret</code> has to break both <code>X25519</code> and <code>ML-KEM-768</code>. An AI outside that tube never receives a wrapped copy on the wire or in storage.</p>
+
+  <h3>3.2 Forward secrecy inside shared tubes</h3>
+  <p>If a tube member kept <code>epoch_secret</code> sitting in memory, compromising an AI node at message 50 would decrypt messages 0 through 49.</p>
+  <p>To preserve forward secrecy, every member expands <code>epoch_secret</code> into one initial chain key per admitted sender immediately after unwrapping (<code>HKDF-SHA256(epoch_secret, info = workspace || tube || epoch || sender_pubkey)</code>), then <strong>zeroizes <code>epoch_secret</code> from heap memory right away</strong>. Whenever a member sends message <code>n</code>, its sender chain steps one-way through <code>HMAC-SHA256</code>:</p>
+  <ol>
+    <li><code>msg_key = HMAC-SHA256(chain_key, 0x01)</code> derives a single-use 32-byte encryption key and 12-byte nonce via <code>HKDF-SHA256</code>.</li>
+    <li><code>next_chain_key = HMAC-SHA256(chain_key, 0x02)</code> overwrites the prior chain key before returning.</li>
+  </ol>
+  <p>Receivers erase each <code>msg_key</code> immediately after decryption (caching skipped keys up to 1,000 messages for out-of-order delivery). Every message payload is padded to Eldr's fixed buckets (<code>256</code>, <code>1,024</code>, <code>4,096</code>, <code>16,384</code>, <code>65,536</code> bytes) prior to <code>AES-256-GCM</code> encryption, and every packet carries an <code>Ed25519</code> signature from its sender binding the associated data, ciphertext, and certificate hash. Because of that signature, an AI sitting inside a shared collaborative tube cannot impersonate a human participant.</p>
+
+  <h3>3.3 Clock-free revocation and post-quantum healing</h3>
+  <p>Following Eldr's strict ban on wall-clock timers inside key schedules, tube epochs rotate solely on membership events or message counts:</p>
+  <ul>
+    <li>When an AI is added or revoked, a workspace human rotates the tube to <code>epoch + 1</code>, excludes the revoked AI from the new hybrid PQ wrap, and records its certificate ID on the revocation list. Excluded endpoints wipe their stale tube state and cannot decrypt new traffic, while older epochs cannot be replayed.</li>
+    <li>When cumulative traffic in an epoch hits 50 messages, humans trigger a message-driven PQ rekey to heal against key compromise.</li>
+  </ul>
+  <p>Timestamps never enter any key derivation step. They act strictly as authorization bounds checked at send and receive time and as fuzzed metadata on outer envelopes.</p>
+
+  <h2 id="s4">4. Cryptographically co-signed keys</h2>
+  <p>Tubes limit what an AI can read. Co-signed keys limit how an AI connects to its owner and whether it can act at all. Because Eldr's encrypted workspaces and public Buzz or Nostr relays verify signatures differently, Mímir uses two complementary layers.</p>
+
+  <figure class="diagram">
+    <a href="diagrams/02-cosigned-authority.svg"><img src="diagrams/02-cosigned-authority.svg" alt="Two-layer co-signed authority diagram showing Layer A PQRC CosignedKeyCert and Layer B 2-of-2 BIP-327 MuSig2 on Buzz/Nostr relays"></a>
+    <figcaption>
+      <span>Figure 2 — Dual-signed PQ certificates for private workspaces and 2-of-2 MuSig2 for public relays.</span>
+      <span><a href="diagrams/02-cosigned-authority.svg">Open SVG</a> · <a href="diagrams/02-cosigned-authority.png">High-Res PNG</a></span>
+    </figcaption>
+  </figure>
+
+  <h3>4.1 Layer A: Dual-signed PQ certificates (private workspaces)</h3>
+  <p>An AI endpoint generates its own signing, DH, and <code>ML-KEM-768</code> keys locally and signs a scoped certificate request binding an exact certificate ID, workspace ID, non-empty tube ID, permission bitmask (<code>read</code>, <code>write</code>, <code>create_tube</code>), validity window, and revocation counter.</p>
+  <p>Every variable field in the signed preimage is <strong>length-prefixed</strong> (<code>4-byte length || bytes</code>) so delimiter shifts like <code>("ws|a", "b")</code> vs. <code>("ws", "a|b")</code> can never collide, and empty wildcard tube IDs are rejected.</p>
+  <p>The sponsoring human inspects the request, refuses <code>create_tube</code> by default, and adds the second <code>Ed25519</code> signature. Neither side can forge the other's participation: the human cannot swap the AI's public keys after the AI signs, and the AI cannot escalate a read-only grant into write or room-creation privileges. Workspace peers check both signatures before wrapping keys or rendering a message. Even if a compromised read-only AI fabricates a valid ciphertext and signs it, receiving humans drop it immediately.</p>
+
+  <h3>4.2 Layer B: Live 2-of-2 MuSig2 on Buzz and public Nostr relays</h3>
+  <p>Public or federated Nostr servers such as Buzz relays do not run Eldr's custom PQRC protocol. They validate standard <code>NIP-01</code> events carrying 32-byte x-only <code>secp256k1</code> pubkeys and 64-byte <code>BIP-340</code> Schnorr signatures. If a Buzz bot holds a standalone Nostr keypair, a compromised agent process can publish <code>kind: 9</code> messages or <code>kind: 9007</code> channel creations straight to the relay on its own.</p>
+  <p>To stop rogue relay actions with zero server patches, a workspace human derives a per-workspace <code>secp256k1</code> subkey (<code>H_ws</code>) and combines it with the AI's Nostr key (<code>A_nostr</code>) via <strong>BIP-327 MuSig2</strong> into a single 32-byte x-only pubkey, <code>P_tether</code>. On the wire, <code>P_tether</code> looks identical to any ordinary Nostr user pubkey, yet neither party holds the combined signing scalar alone.</p>
+  <p>Whenever the AI wants to publish an event, it sends the draft event and its public nonce to its human co-signer. A policy gate verifies the event <code>kind</code>, recipient <code>p</code> tags, and expiry <strong>before</strong> creating a single-use <code>SecureNonce</code> (marked non-copyable in Swift so nonce memory is destroyed on use, preventing MuSig2's secret-key leak on nonce reuse). If the AI tries to create a rogue channel (<code>kind: 9007</code>) or message an unauthorized pubkey, the human withholds its partial signature, and stock relays reject the AI's solo event with <code>invalid: bad sig</code>. Cutting off a compromised agent takes zero revocation propagation: the human simply stops co-signing.</p>
+  <p><strong>Why both layers are necessary:</strong> <code>MuSig2</code> cannot perform NIP-44 or Eldr <code>SealCipher</code> (<code>kind: 13</code>) encryption because ECDH requires one party to hold a full private scalar, and neither side owns the aggregate scalar in 2-of-2 MuSig2. Keeping <code>MuSig2</code> on public/channel/AUTH events for Buzz relays while using dual-signed PQ certificates inside E2EE gift wraps plays to each mechanism's strength.</p>
+
+  <h2 id="s5">5. Wire metadata and the burst-count leak</h2>
+  <p>Encryption hides what people wrote, not how many envelopes left the phone or how large each envelope was. Testing segmented tubes over Eldr's <code>NIP-59</code> gift wrap (<code>kind: 1059</code> events carrying only <code>p</code> and <code>expiration</code> tags) uncovered three metadata signals.</p>
+
+  <figure class="diagram">
+    <a href="diagrams/03-wire-metadata.svg"><img src="diagrams/03-wire-metadata.svg" alt="Comparison of Strategy A direct relay fan-out, Strategy B human-only relay with tether forwarding, and Mitigated Strategy C cover-padded fan-out"></a>
+    <figcaption>
+      <span>Figure 3 — Strategy A vs. Strategy B vs. Mitigated Strategy C (exact 4,181 B parity).</span>
+      <span><a href="diagrams/03-wire-metadata.svg">Open SVG</a> · <a href="diagrams/03-wire-metadata.png">High-Res PNG</a></span>
+    </figcaption>
+  </figure>
+
+  <h3>5.1 Three concrete findings</h3>
+  <ol>
+    <li><strong>Per-message certificate bloat (fixed):</strong> Embedding the full 2.4 KB <code>CosignedKeyCert</code> (due to the 1,184-byte <code>ML-KEM-768</code> public key) inside every AI message makes AI messages trivial to spot by wrap size. Moving full certificates to tube admission, referencing only a 32-byte <code>certHash</code> per message, and bucket-padding the serialized tube envelope removes the 140-byte residual gap and locks <code>human_vault</code> and collaborative human wraps to an identical 4,041 bytes.</li>
+    <li><strong>Residual 4-byte <code>sender_role</code> delta (fixed in Strategy C with outer seal padding):</strong> Inside Eldr's <code>GiftWrap.seal</code>, <code>sender_role</code> encodes as <code>"identity"</code> (8 bytes) for humans and <code>"agent"</code> (5 bytes) for AIs outside the padded inner ciphertext. Because <code>SealCipher</code> uses unpadded stream encryption, that 3-byte JSON difference created a 4-byte base64 difference on outer <code>kind: 1059</code> wraps (<code>4,041 B</code> vs. <code>4,037 B</code>). Padding the serialized rumor JSON to the next 256-byte boundary before <code>SealCipher</code> closes that gap cleanly while staying decodable by stock <code>GiftWrap.unwrap</code> and keeping frozen v1 test vectors untouched: <code>human_vault</code>, <code>dev-human</code>, <code>dev-ai</code>, and opaque chaff wraps all serialize to an <strong>exact 4,181 bytes</strong>.</li>
+    <li><strong>Burst-count leakage and offline async AI work (fixed by Mitigated Strategy C):</strong> Under direct relay fan-out (Strategy A), a 2-human, 2-AI workspace emits 2 gift wraps for a <code>human_vault</code> message and 4 wraps for a <code>dev-tube</code> message, letting a passive relay classify private human chats vs. AI-admitted tubes with 100% accuracy.</li>
+  </ol>
+
+  <p>Under <strong>Strategy C (Cover-padded direct fan-out)</strong>, which is the primary target for production Eldr workspaces, every workspace message emits <code>|H| + |A_ws|</code> uniform <code>4,181 B</code> wraps directly to every human and workspace AI endpoint. Non-admitted AIs (and all AIs during <code>human_vault</code> bursts) receive indistinguishable padded chaff wraps that they silently discard.</p>
+  <p>Why Strategy C wins for a full product, and how its four tradeoffs are mitigated up front:</p>
+  <ul>
+    <li><strong>Offline-human async collaboration:</strong> Because wraps land directly on the relay for the AI's endpoint, a sponsoring human can co-sign a <code>CosignedKeyCert</code>, close their phone, and get on a flight while their remote or cloud AI keeps reading and replying inside its admitted tube. (Strategy B, human-only relay forwarding, requires the owner's device to stay awake as a bridge, though it remains a zero-chaff option for local companion links.)</li>
+    <li><strong>Mitigation 1 — Unlinkable AI routing via <code>kind: 10422</code>:</strong> Rather than exposing static AI <code>npub</code>s across bursts or workspaces, AIs subscribe via Eldr's rotating <code>kind: 10422</code> ephemeral receiving <code>p</code>-tags (with per-workspace Nostr keys on anchor-gated relays). Note that <code>kind: 10422</code> is strictly a <strong>routing-tag privacy control</strong>, not a post-quantum primitive: content confidentiality is already post-quantum via <code>ML-KEM-768 + X25519</code>.</li>
+    <li><strong>Mitigation 2 — Exact byte parity via outer seal padding:</strong> Every real human wrap, real AI wrap, and cover chaff wrap lands at exactly <code>4,181 B</code>.</li>
+    <li><strong>Mitigation 3 — Any-human emergency revocation while sponsor is offline:</strong> Because Strategy C keeps a pre-approved AI reachable while its sponsor is offline, a single human's device cannot cut it off by disconnecting. Every invited human in the workspace therefore holds authority to trigger an emergency tube rotation (<code>epoch + 1</code>) revoking a misbehaving AI immediately without waiting for the sponsor to come back online (verified directly in tests). Default <code>CosignedKeyCert</code> windows stay short (15–60 minutes).</li>
+    <li><strong>Mitigation 4 — Timing correlation and chunk amplification:</strong> Even with identical wrap counts and <code>4,181 B</code> envelopes, AIs reply to <code>dev-tube</code> prompts and stay silent after <code>human_vault</code> bursts, and &gt;64 KB chunked pastes multiply cover wraps across chunks. Both are explicit cost/traffic-analysis properties documented in Section 7.</li>
+  </ul>
+
+  <h2 id="s6">6. Empirical verification and scaling</h2>
+  <p>All experiments ran deterministically in Swift 6.4 (<code>Xcode 27.1</code>, Apple Silicon <code>arm64e</code>) against Eldr's <code>PQRCCore</code> (<code>104/104</code> existing tests green) and <code>PQRCNostr</code> (<code>179/179</code> unit tests green) packages. All 19 spike tests across 5 suites pass in <code>0.404s</code>, and <code>gitleaks</code> verified zero secret leaks across all 325 repository commits.</p>
+
+  <h3>6.1 Ceremony and ratchet throughput</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Operation</th>
+          <th>Measured Time</th>
+          <th>Payload / Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>3-member (<code>2H + 1AI</code>) <code>ML-KEM-768 + X25519</code> epoch wrap + unwrap</td>
+          <td><code>4.51–8.15 ms</code></td>
+          <td><code>12,896 B</code> JSON distribution</td>
+        </tr>
+        <tr>
+          <td>100 ratcheted tube messages (<code>1x encrypt + 2x decrypt</code>)</td>
+          <td><code>52.03–76.76 ms</code></td>
+          <td><code>~0.52–0.77 ms</code> per round</td>
+        </tr>
+        <tr>
+          <td><code>CosignedKeyCert</code> dual Ed25519 verify (<code>50x</code>)</td>
+          <td><code>4.54–7.71 ms</code> total</td>
+          <td><code>~0.09–0.15 ms</code> per verify</td>
+        </tr>
+        <tr>
+          <td>BIP-327 <code>MuSig2</code> 2-of-2 roundtrip + BIP-340 verify (<code>50x</code>)</td>
+          <td><code>233.90–304.03 ms</code> total</td>
+          <td><code>~4.68–6.08 ms</code> per event</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>6.2 Epoch distribution scaling (2 to 25 endpoints)</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Total Endpoints (<code>H + AI</code>)</th>
+          <th>Epoch Wrap Time</th>
+          <th>Single Unwrap Time</th>
+          <th>Distribution Size</th>
+          <th>Exceeds 64 KiB Inline Limit</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>2</code> (<code>1H, 1AI</code>)</td><td><code>1.58–4.62 ms</code></td><td><code>0.59–1.78 ms</code></td><td><code>9,431 B</code></td><td>No</td></tr>
+        <tr><td><code>3</code> (<code>2H, 1AI</code>)</td><td><code>1.91–4.47 ms</code></td><td><code>0.70–1.42 ms</code></td><td><code>12,896 B</code></td><td>No</td></tr>
+        <tr><td><code>5</code> (<code>3H, 2AI</code>)</td><td><code>2.93–7.91 ms</code></td><td><code>0.87–2.17 ms</code></td><td><code>22,006 B</code></td><td>No</td></tr>
+        <tr><td><code>10</code> (<code>5H, 5AI</code>)</td><td><code>5.94–12.39 ms</code></td><td><code>1.44–2.17 ms</code></td><td><code>45,882 B</code></td><td>No</td></tr>
+        <tr><td><code>15</code> (<code>8H, 7AI</code>)</td><td><code>8.71–11.78 ms</code></td><td><code>1.68–3.50 ms</code></td><td><code>67,571 B</code></td><td><strong>Yes</strong> (2 chunks)</td></tr>
+        <tr><td><code>25</code> (<code>13H, 12AI</code>)</td><td><code>19.60–30.27 ms</code></td><td><code>2.98–5.21 ms</code></td><td><code>113,133 B</code></td><td><strong>Yes</strong> (2 chunks)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>At 25 endpoints, full post-quantum key distribution still finishes in ~20–30 ms. Distribution payloads cross Eldr's 64 KiB inline limit around 14–15 endpoints and roll cleanly onto Eldr's existing relay chunking path.</p>
+
+  <h3>6.3 Adversarial checks verified</h3>
+  <ul>
+    <li>Unadmitted AIs fail to unwrap or decrypt <code>human_vault</code> and peer tubes (<code>Bob-AI</code> fails on <code>dev-tube</code>; <code>Alice-AI</code> fails on <code>ops-tube</code>).</li>
+    <li>Attempting to downgrade a <code>human_vault</code> tube ID to <code>.collaborative</code> or sneak an unlisted <code>WrappedEpochKey</code> into a vault distribution fails closed.</li>
+    <li>Memory snapshots captured from an AI after message 9 fail to decrypt messages 0 through 9 (<code>epoch_secret</code> wiped; one-way chains enforced).</li>
+    <li>Revoking an AI rotates the epoch via fresh <code>ML-KEM-768</code> encapsulations, deletes stale state on the revoked AI, and rejects replayed earlier epochs. Any workspace human can perform this revocation even while the AI's sponsoring human is offline.</li>
+    <li>Under Mitigated Strategy C with rotating <code>kind: 10422</code> <code>p</code>-tags and padded outer seals, an admitted AI decrypts and replies asynchronously while its human is offline, non-admitted AIs discard chaff, and every emitted wrap measures an exact <code>4,181 B</code>.</li>
+    <li>Read-only AIs decrypt their admitted tube but fail both locally and at receiving peers if they craft and sign a ciphertext envelope, request <code>create_tube</code>, or claim a <code>.human</code> role.</li>
+    <li>Stock <code>LocalRelaySimulator</code> accepts 2-of-2 <code>MuSig2</code> events and rejects solo AI <code>kind: 9007</code> channel creations and solo human framing with <code>invalid: bad sig</code>.</li>
+  </ul>
+
+  <h2 id="s7">7. Honest boundaries and limits</h2>
+  <ol>
+    <li><strong>In-process on-device inference (iOS app RAM):</strong> Key isolation is mathematically airtight when an AI runs on a separate endpoint, daemon, companion Mac, or isolated worker process (<code>eldr-node</code>, Huginn, Buzz bot, remote agent). When Apple <code>FoundationModels</code> runs inside the same iOS process memory that already renders decrypted human chats, iOS places the whole app in one sandbox; separating those calls stays software-enforced unless local inference moves to an isolated OS extension or worker process.</li>
+    <li><strong>Malicious human insiders:</strong> Because invited humans hold keys to every tube in the workspace, cryptography cannot stop a human from reading <code>human_vault</code> on screen and copying text into an un-tethered model manually.</li>
+    <li><strong>What is post-quantum today vs. classical:</strong> Message confidentiality inside Eldr and Mímir tubes is already post-quantum (<code>ML-KEM-768 + X25519</code> + <code>AES-256-GCM</code>). Where classical cryptography remains today is strictly <strong>signatures and Nostr outer framing</strong>: <code>Ed25519</code> signs certificates and tube packets (pending OS/Apple <code>CryptoKit</code> post-quantum signature support such as ML-DSA), and <code>secp256k1</code> (<code>BIP-340</code> / <code>MuSig2</code> / <code>SealCipher</code> ECDH) handles Nostr relay identity and gift-wrap envelopes. By contrast, <code>kind: 10422</code> ephemeral keys are a <strong>routing-tag privacy rotation</strong>, not a PQ layer.</li>
+    <li><strong>Relay timing and chunk bursts:</strong> Even under Strategy C, an observer can correlate whether an AI replies shortly after a burst, and &gt;64 KB multi-chunk messages amplify cover wraps per chunk. Client IP visibility and WebSocket keepalive cadence remain documented bounds in Eldr's Threat Model (<code>docs/THREAT_MODEL.md</code> §2).</li>
+  </ol>
+
+  <h2 id="s8">8. Path into Eldr</h2>
+  <ol>
+    <li><strong>Phase 1 (Private PQRC workspaces):</strong> Build segmented workspace tubes, dual-signed <code>CosignedKeyCert</code> admission, and Strategy C with its full mitigation stack (<code>kind: 10422</code> rotating routing tags, outer seal padding, short default cert TTLs, and any-human emergency revocation) into <code>PQRCCore</code> and <code>PQRCNostr</code> (<a href="https://github.com/SnoobieJunes/Eldr/issues/54">SnoobieJunes/Eldr#54</a>), with Strategy B as an optional zero-chaff optimization for local companion links.</li>
+    <li><strong>Phase 2 (Public Nostr and Buzz relays):</strong> Tether <code>eldr-buzz-agent</code> and <code>BuzzGateway</code> public identities via 2-of-2 BIP-327 <code>MuSig2</code> co-signing (<a href="https://github.com/SnoobieJunes/Eldr/issues/55">SnoobieJunes/Eldr#55</a>) so stock Buzz relays reject solo rogue AI messages and channel creation natively.</li>
+  </ol>
+
+  <h2 id="refs">References &amp; Reference Spike Map</h2>
+  <ol>
+    <li>Eldr Protocol Specification (<code>docs/pqrc-SPEC-v1_1.md</code>), Wire Format (<code>docs/NIP-XX-pqrc.md</code>), &amp; Threat Model (<code>docs/THREAT_MODEL.md</code>).</li>
+    <li>S. Nakamoto, <em>Bitcoin: A Peer-to-Peer Electronic Cash System</em> (2008).</li>
+    <li>T. Ruffing et al., <em>BIP-327: MuSig2 for BIP340-Compatible Multi-Signatures</em>.</li>
+    <li>Signal Specifications: <em>PQXDH</em> &amp; <em>The Double Ratchet Algorithm</em>.</li>
+    <li>NIST FIPS 203, <em>Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM)</em>.</li>
+    <li>Nostr NIP-59 (<em>Gift Wrap</em>) &amp; <code>pqrc-seal-v1</code>.</li>
+  </ol>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Concept</th>
+          <th>Prototype Implementation (<code>spikes/TubesSpike/</code>)</th>
+          <th>Verification Suite</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Length-prefixed canonical encoding &amp; typed errors</td>
+          <td><code>Sources/TubesSpike/CanonicalEncoding.swift</code></td>
+          <td>All suites</td>
+        </tr>
+        <tr>
+          <td>Dual-signed <code>CosignedKeyCert</code> &amp; verifier</td>
+          <td><code>Sources/TubesSpike/CosignedKeyCert.swift</code></td>
+          <td><code>Spike002aCosignedCertTests.swift</code></td>
+        </tr>
+        <tr>
+          <td>Segmented tubes, hybrid PQ wraps &amp; FS ratchets</td>
+          <td><code>Sources/TubesSpike/TubeCrypto.swift</code></td>
+          <td><code>Spike001TubeSegmentationTests.swift</code></td>
+        </tr>
+        <tr>
+          <td>2-of-2 <code>P256K.MuSig</code> co-signer &amp; policy gate</td>
+          <td><code>Sources/TubesSpike/MuSigTether.swift</code></td>
+          <td><code>Spike002bMuSig2TetherTests.swift</code></td>
+        </tr>
+        <tr>
+          <td>Gift-wrap delivery Strategies A, B, and C</td>
+          <td><code>Sources/TubesSpike/TubeWireTransport.swift</code></td>
+          <td><code>Spike003WireMetadataTests.swift</code>, <code>Spike004ScientificBenchmarksTests.swift</code></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <footer class="paper-foot">
+    <p>Published at <a href="https://snoobiejunes.github.io/mimir/">snoobiejunes.github.io/mimir</a> · Source &amp; runnable Swift 6 spike on <a href="https://github.com/SnoobieJunes/Eldr/tree/mimir/spikes">github.com/SnoobieJunes/Eldr (branch mimir)</a>.</p>
+    <p>Zero trackers. Zero cookies. Zero third-party scripts.</p>
+  </footer>
+</main>
+</body>
+</html>
